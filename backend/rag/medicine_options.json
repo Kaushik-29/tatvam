@@ -1051,7 +1051,7 @@
       }
     },
     "itching": {
-      "label": "itching or insect bites",
+      "label": "itching, a skin rash or insect bites",
       "symptoms": [
         "itching",
         "itchy skin",
@@ -1059,7 +1059,8 @@
         "insect bite",
         "mosquito bite",
         "bug bite",
-        "insect sting"
+        "insect sting",
+        "re:\\b(skin )?rash(es)?\\b"
       ],
       "options": [
         {
@@ -1124,7 +1125,23 @@
           "S4"
         ]
       },
-      "max_days": 21
+      "max_days": 21,
+      "history_notes": [
+        {
+          "match": [
+            "fungal",
+            "ringworm",
+            "tinea",
+            "jock itch",
+            "athlete"
+          ],
+          "rule": "medresolve",
+          "sources": [
+            "S19"
+          ],
+          "text": "You have had a skin fungal infection before. If this rash looks like that one (red, itchy, often ring-shaped or in skin folds such as the groin or between the toes), show it to a pharmacist: it may need an antifungal cream such as clotrimazole rather than an anti-itch cream. Ask \"which cream for a fungal rash\" for those options."
+        }
+      ]
     },
     "acidity": {
       "label": "acidity or heartburn",

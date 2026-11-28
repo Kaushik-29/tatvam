@@ -329,10 +329,14 @@ class ConsultIn(BaseModel):
     # memory = use the health record (default); normal = general answer without the record;
     # both = the two answers side by side, so the patient can see what the record changes
     mode: Literal["memory", "normal", "both"] = "memory"
+    # the patient's previous question in this chat (their words only); a short follow-up continues it
+    previous_query: Optional[str] = Field(None, max_length=2000)
+    # groups this chat's questions so the conversation can be restored after a reload or on another day
+    conversation_id: Optional[str] = Field(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 def _intake(body: ConsultIn) -> Dict[str, Any]:
-    return {k: v for k, v in body.model_dump().items() if k not in ("query", "variant", "mode") and v not in (None, "", [])}
+    return {k: v for k, v in body.model_dump().items() if k not in ("query", "variant", "mode", "previous_query", "conversation_id") and v not in (None, "", [])}
 
 
 @router.post("/consult")
@@ -344,6 +348,9 @@ def consult(body: ConsultIn, pid: str = Depends(current_patient_id), owner: Opti
     if body.mode != "memory":
         variant = "B5"                    # the modes are a product feature, built on B5
     runs = _mode_runs(body.mode)
+    for _, c in runs:
+        c.previous_query = body.previous_query
+        c.conversation_id = body.conversation_id
     for _, cfg in runs:
         cfg.variant, cfg.owner = variant, owner
     if len(runs) == 1:
@@ -405,6 +412,9 @@ async def consult_stream(body: ConsultIn, pid: str = Depends(current_patient_id)
     q: "queue.Queue" = queue.Queue()
 
     runs = _mode_runs(body.mode)
+    for _, c in runs:
+        c.previous_query = body.previous_query
+        c.conversation_id = body.conversation_id
 
     def worker():
         # every event carries its "panel" (memory / normal), so the page can show both answers side by side;
@@ -457,7 +467,43 @@ def consultations(limit: int = 50, pid: str = Depends(current_patient_id),
                      .order_by(Consultation.created_at.desc()).limit(limit))
     return [{"consultation_id": c.consultation_id, "created_at": c.created_at.isoformat(), "query": c.query,
              "action": c.action, "latency_s": c.latency_s, "preview": (c.response_text or "")[:220],
-             "memory_mode": _mode_of(c)} for c in rows]
+             "memory_mode": _mode_of(c), "conversation_id": _json_of(c).get("conversation_id")} for c in rows]
+
+
+def _json_of(c: Consultation) -> Dict[str, Any]:
+    try:
+        return json.loads(c.result_json or "{}")
+    except ValueError:
+        return {}
+
+
+@router.get("/conversations/latest")
+def latest_conversation(pid: str = Depends(current_patient_id), owner: Optional[str] = Depends(consultation_owner),
+                        s: Session = Depends(get_session)):
+    """The patient's most recent chat conversation, oldest question first, so the chat can be restored.
+    Same isolation as /consultations: own questions only (a demo session sees only its own)."""
+    return _conversation(s, pid, owner, None)
+
+
+@router.get("/conversations/{conv_id}")
+def conversation(conv_id: str, pid: str = Depends(current_patient_id), owner: Optional[str] = Depends(consultation_owner),
+                 s: Session = Depends(get_session)):
+    return _conversation(s, pid, owner, conv_id)
+
+
+def _conversation(s: Session, pid: str, owner: Optional[str], conv_id: Optional[str], scan: int = 300, keep: int = 60):
+    rows = s.scalars(select(Consultation).where(Consultation.patient_id == pid, _owned(owner))
+                     .order_by(Consultation.created_at.desc()).limit(scan)).all()
+    items = [(c, _json_of(c)) for c in rows]
+    if conv_id is None:
+        conv_id = next((d.get("conversation_id") for _, d in items if d.get("conversation_id")), None)
+    if not conv_id:
+        return {"conversation_id": None, "consultations": []}
+    thread = [(c, d) for c, d in items if d.get("conversation_id") == conv_id][:keep]
+    thread.reverse()                     # oldest first
+    return {"conversation_id": conv_id,
+            "started_at": thread[0][0].created_at.isoformat() if thread else None,
+            "consultations": [d for _, d in thread]}
 
 
 def _mode_of(c: Consultation) -> str:

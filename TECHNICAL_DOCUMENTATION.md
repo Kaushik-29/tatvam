@@ -304,6 +304,36 @@ The patient chooses how a question is answered (`mode` in `POST /api/v2/consult`
 
 **Evaluation.** This feature is not part of any result in Section VI of the paper.
 
+### 7.0b Conversation continuity and "For you specifically"
+
+MedResolve has two kinds of memory:
+- **Long-term memory:** the health record, used in memory mode (§6).
+- **Short-term memory:** the conversation. The chat sends the patient's previous question as `previous_query`.
+
+**Follow-ups** (`pipeline.resolve_followup`). A message continues the previous question when all of these hold:
+- it is short;
+- it names no symptom, covered condition, medicine or record topic of its own;
+- it reads like a follow-up: "any medicines?", "is it serious?", "how long should I apply it?", or anything pointing back with "it" or "that".
+
+The two questions are then joined: "I have a rash on my legs. any medicines".
+- **Only the patient's own words are carried forward.** Earlier answers are never fed back, so every sentence of the new answer is verified against freshly retrieved evidence.
+- **What is stored:** the result keeps the typed question (`query`), plus `followup_of` and `effective_query`.
+- **What the chat shows:** "Answered as a follow-up to …" under the message, with an **Ask as a new question** button.
+- **What doesn't continue:** "thanks" / "ok", messages starting "new question", and questions from the New health concern screen.
+
+**Saved conversations.** Each chat sends a `conversation_id`, which is stored with every answer. `GET /api/v2/conversations/latest` and `GET /api/v2/conversations/{id}` return a conversation's answers, oldest first, with the same isolation as consultations (own account only; each demo session sees only its own). On opening, the chat restores the latest conversation, or the one containing the answer opened from History, with "Continuing your conversation from …". Follow-ups then carry on, even after a reload or on another day or device. **New conversation** starts a fresh thread, and so does a question from the New health concern screen.
+
+**Small talk** (`small_talk_kind`, `has_health_content`). After the emergency screen, a greeting ("hi", "namaste"), thanks / ok / bye, "what can you do?" / "help", or a message of one or two words with no recognised health content ("test", "hmm") gets an instant reply: a welcome with example questions, a short explanation, or a request for more detail. It reads no records, calls no model, is not saved as a consultation, and is never treated as a follow-up. "hi, I can't breathe" still gets the emergency warning, and "hi I have a headache" is answered as a health question.
+
+**Emergency screen across messages.** The screen always sees the previous question together with the new one, so a red flag split over two messages ("I have chest pain" … "and now I am sweating a lot") is still caught.
+
+**For you specifically.** Every memory answer carries `personal_notes`: only what the patient's own record changed. The chat shows them in a box at the top of the answer.
+- **Medicine-option answers:** rule-built notes, such as a past dengue warning, "you already take cetirizine", an option left out for an allergy, or "nothing in your records changes these options".
+- **AI-written answers:** up to 4 verified sentences that cite `[E#]`.
+- **"See a clinician" answers:** the record conflicts.
+
+**Rashes.** A general "rash" goes to the itching group. Its `history_notes` add a MedResolve rule: with a past skin fungal infection on record, the answer suggests showing the rash to a pharmacist, because it may need an antifungal.
+
 ### 7.1 Sign-up, onboarding and demo access (`backend/api/auth.py`)
 
 - **Sign-up and passwords.** Register with email and password (bcrypt). Birth dates are validated as ISO dates.

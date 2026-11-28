@@ -188,6 +188,10 @@ Open **http://localhost:5173**. The web app forwards `/api` calls to port 8000.
   - **Compare both**: both answers side by side, (tabs on a phone), with a short "What your memory changed" summary, so you can see exactly where your record made a difference (for example, a medicine removed because of an allergy).
 
   The choice is remembered in your browser.
+- **Follow-up questions** continue the conversation: after "I have a rash on my legs", asking "any medicines?" is answered for the rash. A note under your message shows this, with **Ask as a new question** if you meant something else.
+- **Your conversation is saved:** reopening the chat (after a reload, or another day) restores your last conversation, so follow-ups carry on. **New conversation** starts afresh.
+- **Greetings and small talk** ("hi", "thanks", "what can you do?") get an instant reply instead of a slow, confused answer.
+- **For you specifically:** memory answers start with a short box listing only what your own record changed.
 - **Upload reports** (PDF or photo) on the Documents screen. Check the extracted values before they are saved.
 - **Research → Test cases (40)** shows the 40 diagnostic vignettes with the AI's choices and reasoning.
 

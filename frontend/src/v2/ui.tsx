@@ -126,6 +126,11 @@ const ACTIONS: Record<Action, { label: string; icon: React.ReactNode; tone: stri
     tone: 'bg-success-soft text-success-ink', dot: 'bg-success text-white',
     text: 'Only statements that passed claim verification are shown.',
   },
+  SMALL_TALK: {      // not shown in the chat (small-talk replies have no banner); here for completeness
+    label: 'Not a health question', icon: <HelpCircle className="w-[18px] h-[18px]" />,
+    tone: 'bg-panel text-ink-2', dot: 'bg-ink-2 text-white',
+    text: 'Ask a health question to get an answer.',
+  },
   ASK: {
     label: 'A little more information needed', icon: <HelpCircle className="w-[18px] h-[18px]" />,
     tone: 'bg-accent-soft text-accent-strong', dot: 'bg-accent text-white',

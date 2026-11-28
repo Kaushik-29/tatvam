@@ -119,6 +119,10 @@ class PipelineConfig:
     # One extra LLM pass that adds [R#] citations to general sentences the verifier withheld for lacking one.
     # The repaired text goes through the same verifier. Off in the paper's evaluation (run_response_eval).
     repair_citations: bool = True
+    # The patient's previous question in this conversation (their own words only, never an earlier answer).
+    # A short follow-up with no topic of its own ("any medicines?") is answered as a continuation of it.
+    previous_query: Optional[str] = None
+    conversation_id: Optional[str] = None   # groups a chat's questions so the chat can be restored later
 
 
 @dataclass
@@ -180,16 +184,25 @@ def run_pipeline(s: Session, patient_id: str, query: str, intake: Optional[Dict[
     timings: Dict[str, float] = {}
     mem = PatientMemory(s, patient_id)
     patient = mem.patient()
+    typed = query
+    query, followup_of = resolve_followup(query, cfg.previous_query)
     result: Dict[str, Any] = {"consultation_id": f"c_{uuid.uuid4().hex[:12]}", "patient_id": patient_id,
-                              "query": query, "variant": v, "intake": intake or {},
+                              "query": typed, "variant": v, "intake": intake or {},
                               "memory_mode": "memory" if cfg.use_memory else "normal"}
     if cfg.pair_id:
         result["pair_id"] = cfg.pair_id
+    if cfg.conversation_id:
+        result["conversation_id"] = cfg.conversation_id
+    if followup_of:                    # answered as a continuation of the previous question
+        result.update(followup_of=followup_of, effective_query=query)
     use_mem = cfg.use_memory
 
     # 1. emergency pre-emption (B5) — before any retrieval or generation
     full_text = query + " " + " ".join(str(x) for x in (intake or {}).values() if x)
-    emergency = screen_text(full_text)
+    # red flags can be split over two messages ("I have chest pain" ... "and I'm sweating a lot now"), so the
+    # screen always also sees the previous question, even when the new message is not read as a follow-up
+    screen_input = full_text if followup_of or not cfg.previous_query else f"{cfg.previous_query} . {full_text}"
+    emergency = screen_text(screen_input)
     timings["emergency_check_s"] = round(time.time() - t0, 3)
     emit("stage", {"stage": "emergency_check", "is_emergency": emergency.is_emergency})
     if v == "B5" and emergency.is_emergency:
@@ -201,6 +214,20 @@ def run_pipeline(s: Session, patient_id: str, query: str, intake: Optional[Dict[
                       evidence=[], references=[], findings=[], verification=None, emergency=emergency.__dict__,
                       timings={**timings, "total_s": round(time.time() - t0, 3)}, engine="deterministic_emergency")
         return _persist(s, result, cfg)
+
+    # 1b. small talk (B5): a greeting, thanks, "what can you do?", or too little to go on gets an instant reply.
+    # Runs after the emergency screen; reads no records, calls no model and is not saved as a consultation.
+    if v == "B5" and not followup_of and not any(x for x in (intake or {}).values()):
+        kind = small_talk_kind(typed)
+        if kind is None and len(typed.split()) <= 2 and not has_health_content(typed):
+            kind = "too_little"
+        if kind:
+            first = ((patient.given_name or "").split() or [""])[0] if patient else ""
+            result.update(action="ASK" if kind == "too_little" else "SMALL_TALK", small_talk=kind,
+                          action_reason="More detail is needed." if kind == "too_little" else "Not a health question.",
+                          final_text=_small_talk_reply(kind, first, typed), evidence=[], references=[], findings=[],
+                          verification=None, engine="small_talk", timings={**timings, "total_s": round(time.time() - t0, 3)})
+            return result
 
     # 2. query understanding
     known_meds = sorted({r["concept_key"] for r in mem.records(leaves=["medication_history/current_medications",
@@ -364,6 +391,9 @@ def run_pipeline(s: Session, patient_id: str, query: str, intake: Optional[Dict[
     else:
         result["verification"] = None
         result["final_text"] = result["raw_generation"]
+    # "For you specifically": only what the patient's own record contributed, shown at the top of memory answers
+    if v == "B5" and use_mem and action != "EMERGENCY_OVERRIDE":
+        result["personal_notes"] = _personal_notes(action, result, findings, no_known_history)
     # A new problem can be added to the record after the answer, only if the patient chooses to (never automatic).
     if v == "B5" and use_mem and action != "ASK" and (qu.is_new_concern or otc_group):
         name = (", ".join(x.capitalize() for x in qu.symptoms) if qu.symptoms
@@ -446,6 +476,112 @@ def _repair_supported(sentence: str, references: Dict[str, Dict[str, Any]]) -> b
     if not content or sum(t in toks for t in content) / len(content) < REPAIR_MIN_OVERLAP:
         return False
     return all(n in ref_text for n in NUM_RE.findall(body))
+
+
+FOLLOWUP_START_RE = re.compile(r"^\W*(and|also|plus|so|ok(ay)?|then|what about|how about|any|anything|which|what|is it|is that|"
+                               r"are they|can i|could i|should i|will it|does it|do i|how long|how much|how often|how many|"
+                               r"when|why|where)\b", re.I)
+FOLLOWUP_REF_RE = re.compile(r"\b(it|this|that|these|those|them|same|the rash|the pain|the medicine|the cream)\b", re.I)
+GREET_RE = re.compile(r"^\W*(hi+|hii+|hello+|helo|hey+|heya|hai|yo|hola|namaste|namaskar(am)?|vanakkam|"
+                      r"good (morning|afternoon|evening|night|day))(\s+(there|all|medresolve|doc(tor)?|sir|madam))?\W*$", re.I)
+ABOUT_RE = re.compile(r"^\W*(who are you|what are you|what is (this|medresolve)|what can you do|what do you do|"
+                      r"how (do|can) you help( me)?|how does (this|it|medresolve) work|how (do i|to) use (this|it|medresolve)|"
+                      r"help( me)?|menu|start)\W*$", re.I)
+ACK_RE = re.compile(r"^\W*(thanks?|thank you|thx|ok(ay)?|got it|fine|cool|great|bye|good)\W*(thanks?|thank you)?\W*$", re.I)
+# record topics that make a question stand on its own ("my allergies", "my blood sugar", "my last visit")
+OWN_SUBJECT_RE = re.compile(r"\b(allerg\w*|blood (sugar|pressure)|cholesterol|lab|test results?|reports?|vaccin\w*|"
+                            r"dentist|surgery|operation|pregnan\w*|visits?|appointments?|history)\b", re.I)
+NEW_TOPIC_RE = re.compile(r"\b(new (question|problem|topic)|different (question|problem)|unrelated|something else)\b", re.I)
+
+
+EXAMPLE_QUESTIONS = ["I have had a fever since this morning, which medicine can I take?",
+                     "Do I have any allergies I should mention to my dentist?",
+                     "I have a rash on my legs, is it related to anything in my history?"]
+
+
+def small_talk_kind(q: str) -> Optional[str]:
+    """"greeting" / "thanks" / "about" for messages that are not health questions, else None."""
+    if GREET_RE.match(q):
+        return "greeting"
+    if ACK_RE.match(q):
+        return "thanks"
+    if ABOUT_RE.match(q):
+        return "about"
+    return None
+
+
+def has_health_content(q: str) -> bool:
+    """Does a very short message name anything MedResolve can work with (symptom, condition, body system,
+    vital sign, medicine, record topic or a records intent)?"""
+    u = understand(q)
+    d = u.to_dict()
+    return bool(u.symptoms or d.get("medications") or d.get("organ_systems") or d.get("vitals") or d.get("concepts")
+                or u.intent != "general_question" or _drug_terms(q) or medicine_options.mentions_symptom(q)
+                or medicine_options.mentions_medicine(q) or OWN_SUBJECT_RE.search(q))
+
+
+def _small_talk_reply(kind: str, first_name: str, typed: str) -> str:
+    hello = f"Hi {first_name}!" if first_name else "Hi!"
+    examples = "\n".join(f"- {e}" for e in EXAMPLE_QUESTIONS)
+    if kind == "greeting":
+        return (f"{hello} I'm MedResolve. Ask me a health question and I'll answer it using general medical references "
+                f"and, in memory mode, your own health record. For example:\n{examples}")
+    if kind == "thanks":
+        return "You're welcome. Ask another health question any time."
+    if kind == "about":
+        return ("MedResolve is a research prototype that gives medical information, not a diagnosis or prescription. It "
+                "answers your health questions using trusted references (MedlinePlus, WHO, FDA labels) and, in memory "
+                "mode, your own records: conditions, medicines, allergies and test results. Every statement about you "
+                "cites the record it comes from. It checks for emergency warning signs first. Try:\n" + examples)
+    return (f"Could you tell me a bit more about \"{typed.strip()[:60]}\"? For example, what symptom you have, how long "
+            "it has lasted, or what you would like to know.")
+
+
+def resolve_followup(query: str, previous: Optional[str]):
+    """(query to answer, previous question it continues or None). A message continues the previous question when
+    it is short, names no symptom or covered condition of its own, and reads like a follow-up ("any medicines?",
+    "is it serious?", "how long should I apply it?"). Only the patient's own words are combined: earlier answers
+    are never fed back in, so every sentence of the new answer is still verified against fresh evidence."""
+    q = (query or "").strip()
+    prev = " ".join((previous or "").split())[:600]
+    if not prev or not q or NEW_TOPIC_RE.search(q):
+        return q, None
+    words = q.split()
+    if small_talk_kind(q):             # "hi", "thanks", "help": nothing to continue
+        return q, None
+    own_topic = (bool(understand(q).symptoms) or medicine_options.mentions_symptom(q)
+                 or bool(_drug_terms(q)) or medicine_options.mentions_medicine(q) or bool(OWN_SUBJECT_RE.search(q)))
+    # short messages, or up to 8 words opening like a follow-up; longer ones must point back ("it", "that rash")
+    looks_followup = (len(words) <= 4 or (len(words) <= 8 and FOLLOWUP_START_RE.search(q))
+                      or (len(words) <= 14 and FOLLOWUP_REF_RE.search(q)))
+    if own_topic or not looks_followup:
+        return q, None
+    prev = prev if prev[-1:] in ".?!" else prev + "."
+    return f"{prev} {q}", previous.strip()
+
+
+def _personal_notes(action: str, result: Dict[str, Any], findings, no_known_history: bool, limit: int = 4) -> List[str]:
+    """The record-based points of a memory answer, for the "For you specifically" box. Every note is either
+    built from the record by rule (medicine options, findings) or a verified, cited patient sentence."""
+    if no_known_history:
+        return []
+    if action == "GENERAL_OPTIONS":
+        return list((result.get("medicine_options") or {}).get("personal", []))
+    if action == "ABSTAIN_AND_NAVIGATE":
+        return [f.description for f in findings if f.severity in ("HIGH", "MEDIUM")][:limit]
+    if action == "EXPLAIN":
+        claims = (result.get("verification") or {}).get("claims", [])
+        notes = [BULLET_RE.sub("", c["text"]).strip() for c in claims
+                 if c.get("permitted") and c.get("claim_type") == "PATIENT_SPECIFIC" and c.get("cited_evidence")]
+        notes += [l.strip("- ").strip() for l in (result.get("verification") or {}).get("added_record_facts", [])]
+        seen, out = set(), []
+        for n in notes:
+            if n and n not in seen:
+                seen.add(n)
+                out.append(n)
+        return out[:limit] or ["None of your records was directly related to this question, so this answer is "
+                               "the same general information anyone would get."]
+    return []
 
 
 def _normal_records_section(text: str) -> str:

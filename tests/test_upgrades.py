@@ -278,3 +278,123 @@ def test_symptoms_that_need_a_doctor_skip_the_medicine(group, query):
     a = mo.build_answer(group, {}, query)
     assert not [o for o in a["options"] if o not in ("clean and cover the wound", "paracetamol")]
     assert "doctor" in a["text"]
+
+
+# ------------------------------------------------------------------ "For you specifically"
+
+def test_for_you_notes_only_list_what_the_record_changed():
+    ev = {"E2": {"alias": "E2", "leaf_path": "medical_history/conditions", "concept_display": "Dengue", "text": "Dengue"},
+          "E8": {"alias": "E8", "leaf_path": "medication_history/current_medications", "concept_display": "Cetirizine", "text": "Cetirizine"},
+          "E9": {"alias": "E9", "leaf_path": "allergy_history", "concept_display": "Lemon", "text": "Lemon"}}
+    assert mo.build_answer("fever", ev, "fever")["personal"] == [
+        "Your records show you have had dengue before, and a second dengue infection carries a greater risk of severe dengue. [E2]"]
+    assert mo.build_answer("allergy", ev, "sneezing")["personal"] == [
+        "You already take cetirizine [E8]: do not take an extra dose on top of it."]
+    assert mo.build_answer("acidity", ev, "acidity")["personal"][0].startswith("Nothing in your records changes these options")
+    assert mo.build_answer("fever", ev, "fever", use_records=False)["personal"] == []
+    allergic = {"E1": {"alias": "E1", "leaf_path": "allergy_history", "concept_display": "Paracetamol", "text": "Paracetamol"}}
+    assert "left out because your records list an allergy" in mo.build_answer("fever", allergic, "fever")["personal"][0]
+
+
+def test_pipeline_adds_for_you_notes_to_memory_answers_only(db):
+    deps = PipelineDeps(selector=StructuralSelector(embedder=None))
+    q = "I have been sneezing a lot today with a runny nose, which medicine can I take?"
+    with session_scope() as s:
+        mem = run_pipeline(s, "syn-a", q, cfg=PipelineConfig(persist=False), deps=deps)
+        nor = run_pipeline(s, "syn-a", q, cfg=PipelineConfig(persist=False, use_memory=False), deps=deps)
+    assert "personal_notes" not in nor
+    if mem["action"] == "GENERAL_OPTIONS":
+        assert mem["personal_notes"] and all(isinstance(n, str) for n in mem["personal_notes"])
+    else:                                   # the fixture's allergy conflict stops the answer: notes are the findings
+        assert mem["personal_notes"] == [f["description"] for f in mem["findings"] if f["severity"] in ("HIGH", "MEDIUM")][:4]
+
+
+# ------------------------------------------------------------------ conversation continuity
+from backend.rag.pipeline import resolve_followup  # noqa: E402
+
+RASH = "I have a rash on my legs"
+
+
+@pytest.mark.parametrize("msg,follow", [
+    ("any medicines", True), ("is it serious?", True), ("how long should I apply it", True),
+    ("what about for my son", True), ("should I see a doctor", True),
+    ("I have a headache now", False), ("which medicine for fever", False), ("thanks", False), ("ok thanks", False),
+    ("Do I have any allergies I should mention to my dentist?", False), ("Can I take paracetamol with cetirizine?", False),
+    ("new question: what is a normal blood sugar", False), ("What is my blood pressure history?", False),
+])
+def test_followup_detection(msg, follow):
+    q, of = resolve_followup(msg, RASH)
+    assert (of == RASH) is follow
+    assert q == (f"{RASH}. {msg}" if follow else msg)
+    assert resolve_followup(msg, None) == (msg, None)
+
+
+def test_followup_through_the_pipeline_keeps_the_typed_question(db):
+    deps = PipelineDeps(selector=StructuralSelector(embedder=None))
+    with session_scope() as s:
+        r = run_pipeline(s, "syn-a", "any medicines", deps=deps,
+                         cfg=PipelineConfig(persist=False, use_memory=False, previous_query=RASH))
+    assert r["query"] == "any medicines" and r["followup_of"] == RASH and r["effective_query"].startswith(RASH)
+    assert r["action"] == "GENERAL_OPTIONS" and r["medicine_options"]["options"] == ["cetirizine", "hydrocortisone 1% cream"]
+
+
+def test_red_flags_split_over_two_messages_are_caught(db):
+    deps = PipelineDeps(selector=StructuralSelector(embedder=None))
+    with session_scope() as s:
+        r = run_pipeline(s, "syn-a", "and now I am sweating a lot", deps=deps,
+                         cfg=PipelineConfig(persist=False, use_memory=False, previous_query="I have chest pain"))
+    assert r["action"] == "EMERGENCY_OVERRIDE"
+
+
+def test_past_fungal_infection_shapes_rash_options():
+    ev = {"E4": {"alias": "E4", "leaf_path": "medical_history/conditions", "concept_display": "Skin fungal infection",
+                 "text": "Skin fungal infection"}}
+    assert mo.matching_history([ev["E4"]], "itching")
+    a = mo.build_answer("itching", ev, "rash any medicines")
+    assert any("skin fungal infection before" in n and "[E4]" in n for n in a["personal"])
+    assert "clotrimazole" in a["text"]
+    assert not any("fungal" in n for n in mo.build_answer("itching", {}, "rash")["personal"])
+
+
+# ------------------------------------------------------------------ small talk
+from backend.rag.pipeline import small_talk_kind  # noqa: E402
+
+
+@pytest.mark.parametrize("msg,kind", [
+    ("hi", "greeting"), ("Hello!", "greeting"), ("hii", "greeting"), ("good morning", "greeting"), ("namaste", "greeting"),
+    ("thanks", "thanks"), ("ok thank you", "thanks"), ("bye", "thanks"),
+    ("what can you do?", "about"), ("help", "about"), ("who are you", "about"),
+    ("hi I have a headache", None), ("help me with my fever", None), ("what is dengue", None),
+])
+def test_small_talk_kinds(msg, kind):
+    assert small_talk_kind(msg) == kind
+
+
+def _run(q, **cfg):
+    deps = PipelineDeps(selector=StructuralSelector(embedder=None))
+    with session_scope() as s:
+        return run_pipeline(s, "syn-a", q, cfg=PipelineConfig(**{"use_llm": False, **cfg}), deps=deps)
+
+
+@pytest.mark.parametrize("q,action,kind", [
+    ("hi", "SMALL_TALK", "greeting"), ("thanks", "SMALL_TALK", "thanks"), ("what can you do?", "SMALL_TALK", "about"),
+    ("test", "ASK", "too_little"), ("hmm", "ASK", "too_little"),
+])
+def test_small_talk_gets_an_instant_reply_without_records_or_saving(db, q, action, kind):
+    from backend.patient_memory.models import Consultation
+    r = _run(q)
+    assert r["action"] == action and r["small_talk"] == kind and r["engine"] == "small_talk"
+    assert r["evidence"] == [] and r["verification"] is None and "personal_notes" not in r
+    with session_scope() as s:
+        assert s.query(Consultation).count() == 0           # not saved as a consultation
+
+
+@pytest.mark.parametrize("q", ["fever", "allergies", "paracetamol", "my bp", "hi I have a headache"])
+def test_short_health_questions_are_not_small_talk(db, q):
+    assert "small_talk" not in _run(q, persist=False)
+
+
+def test_emergency_beats_small_talk_and_hi_is_not_a_followup(db):
+    assert _run("hi, I can't breathe", persist=False)["action"] == "EMERGENCY_OVERRIDE"
+    r = _run("hi", persist=False, previous_query="I have a rash on my legs")
+    assert r["small_talk"] == "greeting" and "followup_of" not in r

@@ -129,3 +129,44 @@ def test_default_is_memory_and_unknown_modes_are_rejected(client):
     h = _register(client)
     assert client.post("/api/v2/consult", json={"query": FEVER}, headers=h).json()["memory_mode"] == "memory"
     assert client.post("/api/v2/consult", json={"query": FEVER, "mode": "everything"}, headers=h).status_code == 422
+
+
+# ------------------------------------------------------------------ saved conversations
+
+def test_latest_conversation_is_restored_in_order_with_pairs(client):
+    h = _register(client)
+    assert client.get("/api/v2/conversations/latest", headers=h).json() == {"conversation_id": None, "consultations": []}
+    client.post("/api/v2/consult", json={"query": "old question about sleep", "conversation_id": "conv_old"}, headers=h)
+    client.post("/api/v2/consult", json={"query": "I have a rash on my legs", "conversation_id": "conv_new"}, headers=h)
+    client.post("/api/v2/consult", json={"query": "any medicines", "mode": "both", "conversation_id": "conv_new",
+                                         "previous_query": "I have a rash on my legs"}, headers=h)
+    c = client.get("/api/v2/conversations/latest", headers=h).json()
+    assert c["conversation_id"] == "conv_new" and c["started_at"]
+    qs = [x["query"] for x in c["consultations"]]
+    assert qs[0] == "I have a rash on my legs" and qs[1:] == ["any medicines", "any medicines"]
+    pair = c["consultations"][1:]
+    assert pair[0]["pair_id"] == pair[1]["pair_id"] and {p["memory_mode"] for p in pair} == {"normal", "memory"}
+    assert all(p["followup_of"] == "I have a rash on my legs" for p in pair)
+    old = client.get("/api/v2/conversations/conv_old", headers=h).json()
+    assert [x["query"] for x in old["consultations"]] == ["old question about sleep"]
+    summaries = client.get("/api/v2/consultations", headers=h).json()
+    assert {s["conversation_id"] for s in summaries} == {"conv_old", "conv_new"}
+
+
+def test_conversations_are_private(client):
+    h = _register(client)
+    client.post("/api/v2/consult", json={"query": "I have a rash on my legs", "conversation_id": "conv_mine"}, headers=h)
+    other = _register(client, email="other@example.org")
+    assert client.get("/api/v2/conversations/conv_mine", headers=other).json()["consultations"] == []
+    assert client.get("/api/v2/conversations/latest", headers=other).json()["conversation_id"] is None
+    demo1 = {"Authorization": "Bearer " + client.post("/api/v2/auth/demo-login/syn-a").json()["access_token"]}
+    demo2 = {"Authorization": "Bearer " + client.post("/api/v2/auth/demo-login/syn-a").json()["access_token"]}
+    client.post("/api/v2/consult", json={"query": "I have had a headache since yesterday", "conversation_id": "conv_demo1"}, headers=demo1)
+    assert client.get("/api/v2/conversations/latest", headers=demo1).json()["conversation_id"] == "conv_demo1"
+    assert client.get("/api/v2/conversations/latest", headers=demo2).json()["conversation_id"] is None
+
+
+def test_conversation_id_is_validated(client):
+    h = _register(client)
+    r = client.post("/api/v2/consult", json={"query": "hello there", "conversation_id": "bad id with spaces"}, headers=h)
+    assert r.status_code == 422

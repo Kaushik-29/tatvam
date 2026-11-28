@@ -2,6 +2,7 @@
 import type {
   Consultation, ConsultationSummary, DocumentSummary, LeafDef, PatientProfile, RecordItem,
   SystemStatus, TimelineEvent, TocNode, DemoPatient, StreamEvent, ConsultInput, RecordOffer, TestCaseSet,
+  ConversationOut,
 } from './types';
 
 const BASE = '/api/v2';
@@ -116,6 +117,8 @@ export const api = {
   recordDecision: (id: string, b: { save: boolean; display?: string }) =>
     req<RecordOffer>(`/consultations/${encodeURIComponent(id)}/record-decision`, { method: 'POST', body: JSON.stringify(b) }),
   consultation: (id: string) => req<Consultation>(`/consultations/${id}`),
+  latestConversation: () => req<ConversationOut>('/conversations/latest'),
+  conversation: (id: string) => req<ConversationOut>(`/conversations/${encodeURIComponent(id)}`),
   deleteConsultations: () => req<{ deleted: number }>('/data/consultations', { method: 'DELETE' }),
   exportData: () => req<Record<string, unknown>>('/data/export'),
   deleteAccount: () => req<{ deleted: boolean }>('/data/account', { method: 'DELETE' }),

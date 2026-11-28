@@ -40,6 +40,20 @@ def detect(query: str) -> Optional[str]:
     return None
 
 
+def mentions_medicine(query: str) -> bool:
+    """True if the text names a medicine from the curated options (generic or brand)."""
+    q = query.lower()
+    names = {n for g in KB["groups"].values() for o in g["options"] if not o.get("self_care")
+             for n in o.get("names", []) + [o["generic"].split()[0]] if len(n) >= 4}
+    return any(re.search(rf"\b{re.escape(n)}\b", q) for n in names)
+
+
+def mentions_symptom(query: str) -> bool:
+    """True if the text names a symptom covered by any medicine group (with or without a medicine request)."""
+    q = query.lower()
+    return any(_symptom_hit(s, q) for g in KB["groups"].values() for s in g["symptoms"])
+
+
 def _symptom_hit(symptom: str, q: str) -> bool:
     """A trigger is a word prefix ("vomit" matches "vomiting"), or a regular expression when it starts with
     "re:" (used where a prefix would misfire, e.g. "burn" would match "burning while urinating")."""
@@ -55,6 +69,7 @@ def history_keywords(group: str) -> List[str]:
     g = KB["groups"][group]
     kws = [k for a in g["avoid"] for k in a.get("history_match", [])]
     kws += [k for o in g["options"] for c in o.get("cautions", []) for k in c["match"]]
+    kws += [k for n in g.get("history_notes", []) for k in n["match"]]
     return sorted(set(kws) | set(PREGNANCY_KWS))
 
 
@@ -150,11 +165,14 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
     checks, offered, used_sources = [], [], set()
     q = query.lower()
     allergy_excluded = False
+    personal: List[str] = []      # only what the patient's own record changed ("For you specifically")
 
     for o in g["options"]:
         allergic = _hits(o["names"] + [o["generic"]] + o.get("allergy_names", []), allergies)
         if allergic:
             allergy_excluded = True
+            personal.append(f"{o['generic'].capitalize()} was left out because your records list an allergy to it or a "
+                            "related medicine " + "".join(f"[{a['alias']}]" for a in allergic) + ".")
             checks.append(f"{o['generic'].capitalize()} is not suggested because your records list an allergy to it "
                           "or a related medicine " + "".join(f"[{a['alias']}]" for a in allergic) + ".")
             continue
@@ -170,6 +188,7 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
             refs = "".join("[" + h["alias"] + "]" for _, h in blocked)
             checks.append(f"{o['generic'].capitalize()} is not suggested because of your records {refs}: {c['text']}."
                           + _cite(c["sources"]))
+            personal.append(f"{o['generic'].capitalize()} was left out because of your records {refs}: {c['text']}.")
             continue
         medicines = [x for x in offered if not x.get("self_care")]
         if o.get("self_care"):          # water, rinses, fluids: a self-care step, not a medicine
@@ -187,10 +206,13 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
                 used_sources |= set(c["sources"])
                 refs = ", ".join("[" + h["alias"] + "]" for h in hit)
                 lines.append(f"Because of your records ({refs}), {c['text']}." + _cite(c["sources"]))
+                personal.append(f"Because of your records ({refs}), {c['text']}.")
         taking = _hits(o["names"] + [o["generic"]], current)
         if taking:
             checks.append(f"You already take {o['generic']} " + "".join(f"[{t['alias']}]" for t in taking)
                           + ": do not take an extra dose on top of it.")
+            personal.append(f"You already take {o['generic']} " + "".join(f"[{t['alias']}]" for t in taking)
+                            + ": do not take an extra dose on top of it.")
 
     for a in g["avoid"]:
         hit = [h for h in history if any(k in _txt(h) for k in a.get("history_match", []))]
@@ -202,13 +224,26 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
         if hit:
             lines.append(f"{a['history_text'].replace('you have had', 'your records show you have had', 1)} "
                          + "".join(f"[{h['alias']}]" for h in hit) + _cite(a["sources"]))
+            personal.append(f"{a['history_text'].replace('This matters more for you because you have had', 'Your records show you have had', 1)} "
+                            + "".join(f"[{h['alias']}]" for h in hit))
         taking = _hits(a["names"], current)
         if taking:
             checks.append("Your current medicines include " + ", ".join(f"{t['concept_display']} [{t['alias']}]" for t in taking)
                           + f", which is one of the medicines to avoid here: ask your doctor before your next dose.")
+            personal.append("Your current medicines include " + ", ".join(f"{t['concept_display']} [{t['alias']}]" for t in taking)
+                            + ", which is one of the medicines to avoid here: ask your doctor before your next dose.")
 
     if not offered:
         lines.append("No general option can be suggested from your records; please ask a pharmacist or doctor.")
+
+    for n in g.get("history_notes", []):           # record-dependent advice about the group as a whole
+        hit = [h for h in history if any(k in _txt(h) for k in n["match"])]
+        if hit:
+            refs = "".join(f"[{h['alias']}]" for h in hit)
+            text = n["text"].replace("You have had", "Your records show you have had", 1)
+            used_sources |= set(n.get("sources", []))
+            lines.append(f"{text} {refs}{_cite(n.get('sources', []))}")
+            personal.append(f"{text} {refs}")
 
     # checked against the record
     if allergies:
@@ -239,5 +274,10 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
               "or take other medicines."]
     lines += ["", "## Sources"] + [f"- [{s}] {KB['sources'][s]['title']}: {KB['sources'][s]['url']}"
                                    for s in sorted(used_sources)]
+    if use_records and not personal and (allergies or current or history):
+        checked = [f"{e['concept_display']} [{e['alias']}]" for e in allergies + current][:6]
+        personal.append("Nothing in your records changes these options"
+                        + (": MedResolve checked " + ", ".join(checked) + "." if checked else "."))
     return {"text": "\n".join(lines), "options": [o["generic"] for o in offered], "sources": sorted(used_sources),
-            "record_aliases": sorted({e["alias"] for e in allergies + current + history})}
+            "record_aliases": sorted({e["alias"] for e in allergies + current + history}),
+            "personal": personal if use_records else []}

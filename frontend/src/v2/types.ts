@@ -1,4 +1,4 @@
-export type Action = 'ASK' | 'EXPLAIN' | 'GENERAL_OPTIONS' | 'ABSTAIN_AND_NAVIGATE' | 'EMERGENCY_OVERRIDE';
+export type Action = 'ASK' | 'EXPLAIN' | 'GENERAL_OPTIONS' | 'ABSTAIN_AND_NAVIGATE' | 'EMERGENCY_OVERRIDE' | 'SMALL_TALK';
 
 export interface PatientProfile {
   patient_id: string;
@@ -140,6 +140,14 @@ export interface Consultation {
   pair_id?: string;
   panel?: MemoryMode;
   medicine_options?: { options: string[]; sources: string[]; record_aliases: string[] };
+  /** Set when the question was answered as a follow-up to the previous one. */
+  followup_of?: string;
+  /** greeting / thanks / about / too_little: an instant reply, not saved */
+  small_talk?: string;
+  conversation_id?: string;
+  effective_query?: string;
+  /** Memory answers only: what the patient's own record changed ("For you specifically"). */
+  personal_notes?: string[];
   timings: Record<string, number>;
   model_config?: Record<string, unknown>;
 }
@@ -161,6 +169,9 @@ export type AnswerMode = MemoryMode | 'both';
 export interface ConsultInput {
   query: string;
   mode?: AnswerMode;
+  /** The previous question in this chat; null = treat as a new topic. Left out = the chat decides. */
+  previous_query?: string | null;
+  conversation_id?: string;
   symptoms?: string[];
   onset?: string;
   duration?: string;
@@ -233,4 +244,11 @@ export interface TestCaseSet {
   rater: { rater: string; qualification: string; relationship: string; blinded?: boolean; collected: string; note: string } | null;
   phases: { number: number; title: string; description: string }[];
   cases: TestCase[];
+}
+
+/** A saved chat conversation (oldest question first), used to restore the chat. */
+export interface ConversationOut {
+  conversation_id: string | null;
+  started_at?: string | null;
+  consultations: Consultation[];
 }

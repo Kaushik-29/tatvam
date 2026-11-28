@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, BookOpen, Brain, Check, ChevronRight, ClipboardPlus, Flag, MessageCircle, Plus, Sparkles, Waypoints } from 'lucide-react';
+import { ArrowUp, BookOpen, Brain, Check, ChevronRight, ClipboardPlus, Flag, MessageCircle, Plus, Sparkles, UserRound, Waypoints } from 'lucide-react';
 import { api, consultStream } from '../api';
 import type { AnswerMode, Consultation, ConsultInput, EvidenceItem, Finding, MemoryMode, RecordOffer, ReferenceItem } from '../types';
 import type { V2Screen } from '../PatientApp';
@@ -35,6 +35,25 @@ interface Turn {
   panels: Partial<Record<MemoryMode, Panel>>;
 }
 
+const newConversationId = () => `conv_${(crypto.randomUUID?.() ?? `${Date.now()}${Math.random()}`).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24)}`;
+
+/** Saved answers (oldest first) back into chat turns; the two answers of a comparison share a pair_id. */
+function turnsFrom(list: Consultation[]): Turn[] {
+  const out: Turn[] = [];
+  for (const c of list) {
+    const m: MemoryMode = c.memory_mode ?? 'memory';
+    const panel: Panel = { started: true, stages: [], answer: c.final_text, result: c };
+    const last = out[out.length - 1];
+    if (c.pair_id && last && last.mode === 'both' && last.panels[m] === undefined
+        && (last.panels.memory?.result ?? last.panels.normal?.result)?.pair_id === c.pair_id) {
+      last.panels[m] = panel;
+      continue;
+    }
+    out.push({ input: { query: c.query }, mode: c.pair_id ? 'both' : m, panels: { [m]: panel } });
+  }
+  return out;
+}
+
 const panelsFor = (mode: AnswerMode): MemoryMode[] => (mode === 'both' ? ['normal', 'memory'] : [mode]);
 const blankPanel = (started: boolean): Panel => ({ started, stages: [], answer: '' });
 
@@ -51,17 +70,33 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
   });
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  // the conversation this chat belongs to: restored from the server on open, so it survives reloads and days
+  const [convId, setConvId] = useState<string | null>(current?.conversation_id ?? null);
+  const [restoredFrom, setRestoredFrom] = useState<string | null>(null);
+  const startedHere = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
 
-  const ask = async (input: ConsultInput) => {
+  /** fresh: this question starts a new conversation, replacing what the chat showed. */
+  const ask = async (input: ConsultInput, opts: { fresh?: boolean } = {}) => {
     const m: AnswerMode = input.mode ?? mode;
-    const body = { ...input, mode: m };
+    // conversation continuity: send the previous question (the patient's own words, or what it was
+    // understood as) so a short follow-up such as "any medicines?" continues it
+    let previous = input.previous_query;
+    if (previous === undefined) {
+      const last = turns[turns.length - 1];
+      const lastResult = last && (last.panels.memory?.result ?? last.panels.normal?.result);
+      previous = last ? (lastResult?.effective_query ?? last.input.query) : null;
+    }
+    let cid = input.conversation_id ?? convId;
+    if (!cid) { cid = newConversationId(); setConvId(cid); }
+    startedHere.current = true;
+    const body = { ...input, mode: m, previous_query: previous ?? undefined, conversation_id: cid };
     setBusy(true);
-    const idx = turns.length;
+    const idx = opts.fresh ? 0 : turns.length;
     const order = panelsFor(m);
     const panels: Turn['panels'] = {};
     order.forEach((p, i) => { panels[p] = blankPanel(i === 0); });
-    setTurns((t) => [...t, { input: body, mode: m, panels }]);
+    setTurns((t) => [...(opts.fresh ? [] : t), { input: body, mode: m, panels }]);
     const update = (p: MemoryMode, fn: (x: Panel) => Panel) =>
       setTurns((ts) => ts.map((t, i) => (i === idx && t.panels[p] ? { ...t, panels: { ...t.panels, [p]: fn(t.panels[p]!) } } : t)));
     const finished: Partial<Record<MemoryMode, Consultation>> = {};
@@ -77,7 +112,7 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
       });
       // "Why this answer" screens follow the record-based answer when there is one
       const main = finished.memory ?? finished.normal;
-      if (main) onResult(main);
+      if (main && !main.small_talk) onResult(main);
     } catch (err) {
       order.forEach((p) => update(p, (x) => (x.result ? x : { ...x, started: true, error: (err as Error).message })));
     } finally {
@@ -90,12 +125,38 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
   useEffect(() => {
     if (pending && sent.current !== pending) {
       sent.current = pending;
-      ask(pending);
+      startedHere.current = true;
+      setRestoredFrom(null);
+      const cid = newConversationId(); setConvId(cid);
+      // a new health concern starts a new topic and a new conversation
+      ask({ ...pending, previous_query: pending.previous_query ?? null, conversation_id: cid }, { fresh: true });
       clearPending();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [turns]);
+
+  // Restore the conversation on open: the one the opened answer belongs to, or the most recent one.
+  useEffect(() => {
+    if (pending || (current && !current.conversation_id)) return;
+    let gone = false;
+    (current?.conversation_id ? api.conversation(current.conversation_id) : api.latestConversation())
+      .then((c) => {
+        if (gone || startedHere.current || !c.conversation_id || c.consultations.length === 0) return;
+        setConvId(c.conversation_id);
+        setTurns(turnsFrom(c.consultations));
+        setRestoredFrom(c.started_at ?? null);
+      })
+      .catch(() => { /* offline or signed out: start empty */ });
+    return () => { gone = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const newConversation = () => {
+    if (busy) return;
+    startedHere.current = true;
+    setTurns([]); setRestoredFrom(null); setConvId(newConversationId());
+  };
 
   const send = () => {
     if (!draft.trim() || busy) return;
@@ -105,7 +166,11 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-11rem)]">
-      <PageHeader title="Conversation" description="Answers draw on your records and general references. Select a citation to see the exact record or passage." />
+      <PageHeader title="Conversation" description="Answers draw on your records and general references. Select a citation to see the exact record or passage."
+        actions={turns.length > 0 && <Button variant="secondary" onClick={newConversation} disabled={busy}><Plus className="w-4 h-4" />New conversation</Button>} />
+      {restoredFrom && turns.length > 0 && (
+        <p className="-mt-2 mb-6 text-[13px] text-muted">Continuing your conversation from {fmtDate(restoredFrom)}. Follow-up questions carry on from here.</p>
+      )}
       <div className="flex-1 space-y-10">
         {turns.length === 0 && (
           <div className="bg-white rounded-[22px] border border-line/70 shadow-card">
@@ -123,6 +188,7 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
                 {t.input.query}
               </p>
             </div>
+            <FollowupNote turn={t} onNewTopic={() => ask({ query: t.input.query, mode: t.mode, previous_query: null })} busy={busy} />
             {t.mode === 'both' ? (
               <CompareTurn turn={t} onCite={onCite} onNavigate={onNavigate} readOnly={readOnly} />
             ) : (
@@ -172,9 +238,13 @@ function CompareTurn({ turn, onCite, onNavigate, readOnly }: {
     }
   };
   const { normal, memory } = turn.panels;
+  // a greeting / "thanks" / "help" reply is the same in both modes: show it once
+  if (memory?.result?.small_talk && normal?.result?.small_talk) {
+    return <AnswerCard panel={memory} which="memory" labelled={false} onCite={onCite} readOnly={readOnly} />;
+  }
   return (
     <>
-      {normal?.result && memory?.result && <CompareSummary normal={normal.result} memory={memory.result} onCite={onCite} />}
+      {normal?.result && memory?.result && !memory.result.small_talk && <CompareSummary normal={normal.result} memory={memory.result} onCite={onCite} />}
       <div role="tablist" aria-label="Which answer to show" className="lg:hidden sticky top-16 z-10 flex rounded-full bg-canvas/95 backdrop-blur p-1 border border-line/70">
         {(['memory', 'normal'] as MemoryMode[]).map((p) => {
           const pn = turn.panels[p];
@@ -256,18 +326,48 @@ function AnswerCard({ panel, which, labelled, waitingFor, onCite, readOnly }: {
         </div>
       )}
       <ErrorNote error={panel.error ?? null} />
-      {panel.result && <div className="mb-5"><ActionBanner action={panel.result.action} reason={panel.result.action_reason} label={bannerLabel} /></div>}
+      {panel.result && panel.result.engine !== 'small_talk' && <div className="mb-5"><ActionBanner action={panel.result.action} reason={panel.result.action_reason} label={bannerLabel} /></div>}
+      {which === 'memory' && panel.result?.personal_notes && panel.result.personal_notes.length > 0 && (
+        <ForYouBox notes={panel.result.personal_notes} onCite={onCite} />
+      )}
       {panel.answer && <div className="animate-fade min-w-0 [overflow-wrap:anywhere]"><AnswerText text={panel.answer} onCite={onCite} /></div>}
       {panel.result?.record_offer && !readOnly && (
         <RecordOfferCard consultationId={panel.result.consultation_id} offer={panel.result.record_offer} />
       )}
-      {panel.result && (
+      {panel.result && panel.result.engine !== 'small_talk' && (
         <p className="mt-6 pt-4 border-t border-line-soft text-[12px] text-faint tabular-nums">
           {panel.result.engine} · {which === 'normal' ? 'record not used' : `STAIR: ${panel.result.retrieval_trace?.selector_backend ?? 'n/a'}`} · {panel.result.timings.total_s}s
           {panel.result.verification && ` · ${panel.result.verification.stats.withheld_claims} statement(s) withheld`}
         </p>
       )}
     </article>
+  );
+}
+
+/** Under a follow-up: which earlier question it was read as continuing, and a way to ask it on its own. */
+function FollowupNote({ turn, onNewTopic, busy }: { turn: Turn; onNewTopic: () => void; busy: boolean }) {
+  const r = turn.panels.memory?.result ?? turn.panels.normal?.result;
+  if (!r?.followup_of) return null;
+  return (
+    <div className="flex justify-end -mt-2">
+      <p className="max-w-[min(80%,640px)] text-right text-[13px] text-muted">
+        Answered as a follow-up to “{r.followup_of.length > 120 ? `${r.followup_of.slice(0, 120)}…` : r.followup_of}” ·{' '}
+        <button onClick={onNewTopic} disabled={busy} className="text-accent font-medium hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          Ask as a new question
+        </button>
+      </p>
+    </div>
+  );
+}
+
+/** The record-based points of a memory answer, pulled to the top so they are not lost in a long answer. */
+function ForYouBox({ notes, onCite }: { notes: string[]; onCite: (a: string) => void }) {
+  return (
+    <section aria-label="For you specifically" className="mb-5 rounded-[16px] border border-accent/30 bg-accent-soft/60 px-4 py-3.5 animate-fade">
+      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><UserRound className="w-4 h-4 text-accent" />For you specifically</h3>
+      <p className="mt-0.5 text-[13px] text-muted">What your own health record changed in this answer. Select a citation to see the record.</p>
+      <div className="mt-2 text-[14px] [overflow-wrap:anywhere]"><AnswerText text={notes.map((n) => `- ${n}`).join('\n')} onCite={onCite} /></div>
+    </section>
   );
 }
 
