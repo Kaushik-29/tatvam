@@ -211,10 +211,10 @@ export function MicButton({ onText, className }: { onText: (text: string) => voi
 /* ---------------------------------------------------------------- answer mode */
 
 const MODE_KEY = 'medresolve.answerMode';
-const MODES: { id: AnswerMode; label: string; hint: string; icon: ReactNode }[] = [
-  { id: 'memory', label: 'Use my memory', hint: 'Answers use your health record', icon: <Brain className="w-4 h-4" /> },
-  { id: 'normal', label: 'Normal', hint: 'General answer, your record is not used', icon: <MessageCircle className="w-4 h-4" /> },
-  { id: 'both', label: 'Compare both', hint: 'Both answers side by side', icon: <Columns2 className="w-4 h-4" /> },
+const MODES: { id: AnswerMode; label: string; short: string; hint: string; icon: ReactNode }[] = [
+  { id: 'memory', label: 'Use my memory', short: 'Memory', hint: 'Answers use your health record', icon: <Brain className="w-4 h-4" /> },
+  { id: 'normal', label: 'Normal', short: 'Normal', hint: 'General answer, your record is not used', icon: <MessageCircle className="w-4 h-4" /> },
+  { id: 'both', label: 'Compare both', short: 'Compare', hint: 'Both answers, to compare', icon: <Columns2 className="w-4 h-4" /> },
 ];
 
 /** The chosen answer mode, remembered in this browser (shared by the Ask and Chat screens). */
@@ -238,13 +238,13 @@ export function AnswerModeSwitch({ mode, onChange, disabled = false }: {
         {MODES.map((m) => (
           <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} disabled={disabled}
             onClick={() => onChange(m.id)} title={m.hint}
-            className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
+            className={cx('inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
               mode === m.id ? 'bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-muted hover:text-ink')}>
-            {m.icon}{m.label}
+            {m.icon}<span className="sm:hidden">{m.short}</span><span className="hidden sm:inline">{m.label}</span>
           </button>
         ))}
       </div>
-      <span className="text-[13px] text-faint">{current.hint}</span>
+      <span className="hidden sm:inline text-[13px] text-faint">{current.hint}</span>
     </div>
   );
 }

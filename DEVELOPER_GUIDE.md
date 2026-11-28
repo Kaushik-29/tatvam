@@ -180,13 +180,13 @@ with session_scope() as s:
    | Field | What it holds |
    |---|---|
    | `label` | The group's display name |
-   | `symptoms` | Trigger words |
-   | `options` | Each option has `generic`, `names` (also used for allergy matching), `brands`, `use` (dose), `limit` (maximum per day), `sources`, `cautions` (record words that turn on a caution), and optionally `allergy_names` and `skip_if_query` |
+   | `symptoms` | Trigger words, matched as word prefixes ("vomit" matches "vomiting"). Start an entry with `re:` to give a regular expression instead, where a prefix would misfire ("burn" would match "burning while urinating") |
+   | `options` | Each option has `generic`, `names` (also used for allergy matching), `brands`, `use` (dose), `limit` (maximum per day), `sources`, `cautions` (record words that turn on a caution), and optionally `allergy_names`, `skip_if_query` and `self_care` (true for water, rinses or fluids: shown as "Self-care first" and not required to have a dose) |
    | `avoid` | Medicines to avoid |
    | `see_doctor` | Warning signs |
    | `max_days` | How long self-care is acceptable; after that the answer becomes "see a doctor" |
 
-3. **Check detection.** If the new symptom words overlap with an existing group, check `detect()`.
+3. **Check detection.** Groups are tried in file order and the first match wins. If the new symptom words overlap with an existing group, put the group in the right place and test both questions.
 4. **Add tests:** detection, the generated answer, an allergy block, and the child, pregnancy and long-duration blocks.
 5. **Run the safety tests:**
 
@@ -203,6 +203,9 @@ with session_scope() as s:
 **Steps:**
 
 1. **Add an entry** `(label, [trigger regexes], [required co-symptom regexes])`. An empty second list means the trigger alone is enough.
+   - **Other languages:** add a `(regex, English phrase)` pair to `INDIC_PHRASES`; the English phrase must be one the rules above already match.
+   - **Misspellings:** add new English trigger words to `KEYWORDS`. If a real word is one letter away from a keyword, add it to `NOT_TYPOS`.
+   - **Check for false alarms** across all stored questions by comparing old and new results, as described in the technical documentation (8,861 questions, 0 changes).
 2. **Write tests in both directions:** phrases that **must** fire, and everyday phrases that must **not** fire. False alarms train users to ignore the screen.
 3. **Rebuild the test-case snapshot.** The 40 test cases store each case's emergency result, and a test checks it is still in sync:
 
@@ -279,6 +282,7 @@ with session_scope() as s:
 | `test_medicine_options.py` | Group detection, doses, allergy and cross-allergy, child, pregnancy and duration blocks |
 | `test_record_offer.py` | "Add to record / Don't add" flow, 409 on a second decision, demo 403 |
 | `test_answer_modes.py` | Memory / normal / both modes: normal never reads the record, safety still applies, panels in the stream |
+| `test_upgrades.py` | Citation repair (stricter gate, re-verification, off in the paper configuration); emergency screen in Hindi, Telugu, Tamil and with misspellings, plus false-alarm cases |
 | `test_ocr_and_speech.py` | `document_checks` line correction, speech endpoint limits |
 | `test_rag_pipeline.py`, `test_action_policy.py` | Pipeline variants and the action policy |
 | `test_longitudinal_*.py`, `test_temporal_windows.py` | Patient memory, API, safety, time windows |
@@ -408,6 +412,6 @@ python scripts/build_test_cases.py
 - Test the real microphone and real photo OCR on several devices.
 
 **Needs development:**
-- Non-English and misspelling support for the emergency screen.
+- More languages for the emergency screen, and negation handling in Hindi, Telugu and Tamil.
 - A learned query parser to replace the rule-based time and episode parsing.
 - Make the Mistral router usable without a GPU (quantised CPU inference), or distil it into the Qwen model.

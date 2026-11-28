@@ -116,6 +116,9 @@ class PipelineConfig:
     owner: Optional[str] = None        # demo browser session (keeps shared demo patients' questions private)
     use_memory: bool = True            # False = "normal mode": B5 safety steps, but no patient records are read
     pair_id: Optional[str] = None      # links the two answers of a side-by-side comparison
+    # One extra LLM pass that adds [R#] citations to general sentences the verifier withheld for lacking one.
+    # The repaired text goes through the same verifier. Off in the paper's evaluation (run_response_eval).
+    repair_citations: bool = True
 
 
 @dataclass
@@ -331,6 +334,23 @@ def run_pipeline(s: Session, patient_id: str, query: str, intake: Optional[Dict[
         verifier = LongitudinalClaimVerifier(clinical_vocabulary(s))
         vr = verifier.verify(result["raw_generation"], ctx.evidence, ctx.references, current_report=full_text,
                              findings_text="\n".join(f.description for f in findings))
+        if cfg.repair_citations and deps.llm is not None and result["engine"].startswith("ollama"):
+            ts_r = time.time()
+            repaired = _repair_citations(result["raw_generation"], vr, ctx.references, deps.llm)
+            if repaired is not None:
+                vr2 = verifier.verify(repaired, ctx.evidence, ctx.references, current_report=full_text,
+                                      findings_text="\n".join(f.description for f in findings))
+                before = len(vr.withheld)
+                released = lambda r: sum(1 for c in r.claims if c.permitted and c.claim_type != "STRUCTURAL")
+                # keep the repair only if it releases more statements and never adds an unsupported patient claim
+                # (a repair that only drops sentences changes nothing the patient sees, and would hide the note)
+                if (released(vr2) > released(vr) and vr2.stats["unsupported_patient_claims"]
+                        <= vr.stats["unsupported_patient_claims"]):
+                    result["raw_generation_before_repair"] = result["raw_generation"]
+                    result["raw_generation"], vr = repaired, vr2
+                result["citation_repair"] = {"withheld_before": before, "withheld_after": len(vr.withheld),
+                                             "used": vr is vr2}
+            timings["citation_repair_s"] = round(time.time() - ts_r, 3)
         result["verification"] = vr.to_dict()
         final = vr.final_text
         added = _required_record_facts(query, qu, ctx.evidence, final)
@@ -363,6 +383,69 @@ def run_pipeline(s: Session, patient_id: str, query: str, intake: Optional[Dict[
     result["model_config"] = {"llm": deps.llm.model if deps.llm else None, "embedding_model": config.EMBEDDING_MODEL,
                               "stair_backend": getattr(deps.selector, "backend_name", None)}
     return _persist(s, result, cfg)
+
+
+REPAIR_SYSTEM = ("You fix citations in a medical information answer. You may only use the numbered reference "
+                 "passages given. You never add facts about the person.")
+REPAIR_LINE_RE = re.compile(r"^\s*(\d+)[.)]\s*(.+?)\s*$")
+BULLET_RE = re.compile(r"^([-*•]|\d+\.)\s+")
+
+
+def _repair_citations(raw: str, vr, references: Dict[str, Dict[str, Any]], llm, max_sentences: int = 8) -> Optional[str]:
+    """Ask the LLM once to rewrite the general sentences that were withheld only for lacking a reference
+    citation, using the reference passages and ending each with [R#], or to DROP them. Returns the raw
+    answer with those sentences replaced (dropped ones removed), or None when there is nothing to repair.
+    The caller re-verifies the result with the unchanged verifier, so nothing unsupported is released."""
+    todo = [c for c in vr.withheld if c.claim_type == "GENERAL" and not c.cited_references
+            and not c.cited_evidence and c.status == "UNSUPPORTED"][:max_sentences]
+    if not todo or not references:
+        return None
+    passages = "\n".join(f"[{a}] {r['text'][:700]}" for a, r in references.items())
+    lines = "\n".join(f"{i}. {BULLET_RE.sub('', c.text)}" for i, c in enumerate(todo, 1))
+    prompt = ("Reference passages:\n" + passages + "\n\nSentences without a citation:\n" + lines +
+              "\n\nFor each numbered sentence, write one line \"<number>. <sentence>\": rewrite it so it says only what "
+              "the passages say, in plain language, and end it with the [R#] citation(s) of the passage(s) it comes "
+              "from. If no passage supports it, write \"<number>. DROP\". Do not add sentences. Do not mention the "
+              "person's own history.")
+    try:
+        out = llm.generate(prompt, system=REPAIR_SYSTEM, max_tokens=60 * len(todo) + 80)
+    except OllamaUnavailable as e:
+        logger.warning("Citation repair skipped: %s", e)
+        return None
+    fixes = {}
+    for line in out.splitlines():
+        m = REPAIR_LINE_RE.match(line)
+        if m and 1 <= int(m.group(1)) <= len(todo):
+            fixes[int(m.group(1))] = m.group(2)
+    if not fixes:
+        return None
+    text = raw
+    for i, c in enumerate(todo, 1):
+        body = BULLET_RE.sub("", c.text)
+        new = fixes.get(i, "DROP")
+        new = "" if new.strip().upper().startswith("DROP") or not _repair_supported(new, references) else new
+        if body in text:
+            text = text.replace(body, new, 1)
+    return "\n".join(l for l in text.splitlines() if l.strip() not in ("-", "*", "•"))
+
+
+REPAIR_MIN_OVERLAP = 0.5      # stricter than the verifier's 0.25: the model was asked to add these citations
+
+
+def _repair_supported(sentence: str, references: Dict[str, Dict[str, Any]]) -> bool:
+    """A repaired sentence is kept only if it cites existing passages, at least half of its content words
+    and every number in it appear in those passages, and it says nothing about the person."""
+    from backend.claim_verification.verifier import CITE_RE, NUM_RE, PATIENT_RE
+    from backend.rag.fusion import tokenize
+    ids = [c.strip() for grp in CITE_RE.findall(sentence) for c in grp.split(",")]
+    if not ids or any(not i.startswith("R") or i not in references for i in ids) or PATIENT_RE.search(CITE_RE.sub("", sentence)):
+        return False
+    body = CITE_RE.sub("", sentence)
+    ref_text = " ".join(references[i]["text"] for i in ids)
+    toks, content = set(tokenize(ref_text)), [t for t in tokenize(body) if len(t) > 3]
+    if not content or sum(t in toks for t in content) / len(content) < REPAIR_MIN_OVERLAP:
+        return False
+    return all(n in ref_text for n in NUM_RE.findall(body))
 
 
 def _normal_records_section(text: str) -> str:

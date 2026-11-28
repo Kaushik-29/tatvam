@@ -124,21 +124,7 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
               </p>
             </div>
             {t.mode === 'both' ? (
-              <>
-                {t.panels.normal?.result && t.panels.memory?.result && (
-                  <CompareSummary normal={t.panels.normal.result} memory={t.panels.memory.result} onCite={onCite} />
-                )}
-                <div className="grid lg:grid-cols-2 gap-5 items-start">
-                  {panelsFor('both').map((p) => t.panels[p] && (
-                    <div key={p} className="space-y-4 min-w-0">
-                      <AnswerCard panel={t.panels[p]!} which={p} labelled waitingFor={p === 'memory' ? 'the normal answer' : undefined}
-                        onCite={onCite} readOnly={readOnly} />
-                      {t.panels[p]!.evidence && p === 'memory' && <EvidenceAside ev={t.panels[p]!.evidence!} onCite={onCite} onNavigate={onNavigate} compact />}
-                      {t.panels[p]!.evidence && p === 'normal' && <ReferencesOnly ev={t.panels[p]!.evidence!} onNavigate={onNavigate} />}
-                    </div>
-                  ))}
-                </div>
-              </>
+              <CompareTurn turn={t} onCite={onCite} onNavigate={onNavigate} readOnly={readOnly} />
             ) : (
               <div className="grid xl:grid-cols-[1fr_320px] gap-5 items-start">
                 {panelsFor(t.mode).map((p) => t.panels[p] && (
@@ -169,6 +155,49 @@ export function ChatScreen({ pending, clearPending, current, onResult, onCite, o
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Compare both": side by side on wide screens; on phones, tabs switch between the two answers so neither
+ *  has to be scrolled past to reach the other. The "What your memory changed" summary stays on top. */
+function CompareTurn({ turn, onCite, onNavigate, readOnly }: {
+  turn: Turn; onCite: (a: string) => void; onNavigate: (s: V2Screen) => void; readOnly: boolean;
+}) {
+  const [tab, setTab] = useState<MemoryMode>('memory');
+  const panels = useRef<HTMLDivElement>(null);
+  const show = (p: MemoryMode) => {
+    setTab(p);         // and jump to the start of the newly shown answer (the panels container is always rendered)
+    if (panels.current && panels.current.getBoundingClientRect().top < 0) {
+      panels.current.scrollIntoView({ block: 'start' });
+    }
+  };
+  const { normal, memory } = turn.panels;
+  return (
+    <>
+      {normal?.result && memory?.result && <CompareSummary normal={normal.result} memory={memory.result} onCite={onCite} />}
+      <div role="tablist" aria-label="Which answer to show" className="lg:hidden sticky top-16 z-10 flex rounded-full bg-canvas/95 backdrop-blur p-1 border border-line/70">
+        {(['memory', 'normal'] as MemoryMode[]).map((p) => {
+          const pn = turn.panels[p];
+          const state = pn?.result ? '' : pn?.error ? ' · error' : ' · working';
+          return (
+            <button key={p} role="tab" aria-selected={tab === p} onClick={() => show(p)}
+              className={cx('flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-[14px] font-medium transition-all cursor-pointer whitespace-nowrap',
+                tab === p ? 'bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-muted')}>
+              {PANEL_INFO[p].icon}{p === 'memory' ? 'With memory' : 'Normal'}<span className="text-faint font-normal text-[12px]">{state}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div ref={panels} className="grid lg:grid-cols-2 gap-5 items-start scroll-mt-40">
+        {panelsFor('both').map((p) => turn.panels[p] && (
+          <div key={p} role="tabpanel" className={cx('space-y-4 min-w-0', tab !== p && 'hidden lg:block')}>
+            <AnswerCard panel={turn.panels[p]!} which={p} labelled onCite={onCite} readOnly={readOnly} />
+            {turn.panels[p]!.evidence && p === 'memory' && <EvidenceAside ev={turn.panels[p]!.evidence!} onCite={onCite} onNavigate={onNavigate} compact />}
+            {turn.panels[p]!.evidence && p === 'normal' && <ReferencesOnly ev={turn.panels[p]!.evidence!} onNavigate={onNavigate} />}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 

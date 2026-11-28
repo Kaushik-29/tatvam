@@ -344,19 +344,50 @@ def consult(body: ConsultIn, pid: str = Depends(current_patient_id), owner: Opti
     if body.mode != "memory":
         variant = "B5"                    # the modes are a product feature, built on B5
     runs = _mode_runs(body.mode)
-    out = {}
-    for panel, cfg in runs:
+    for _, cfg in runs:
         cfg.variant, cfg.owner = variant, owner
-        out[panel] = run_pipeline(s, pid, body.query.strip(), _intake(body), cfg, get_deps())
-        audit(s, pid, "consult", out[panel]["consultation_id"] + f" mode={panel}")
+    if len(runs) == 1:
+        panel, cfg = runs[0]
+        res = run_pipeline(s, pid, body.query.strip(), _intake(body), cfg, get_deps())
+        audit(s, pid, "consult", res["consultation_id"] + f" mode={panel}")
+        return res
+    out = _run_panels(runs, pid, body.query.strip(), _intake(body))
+    for panel in out:
+        if isinstance(out[panel], Exception):
+            raise HTTPException(500, "The assistant could not complete this request.")
     if body.mode == "both":
         return {"mode": "both", "pair_id": runs[0][1].pair_id, "normal": out["normal"], "memory": out["memory"]}
     return out[body.mode]
 
 
+def _run_panels(runs, pid: str, query: str, intake: Dict[str, Any], on_event=None, on_done=None) -> Dict[str, Any]:
+    """Run each panel's pipeline at the same time, each in its own thread and database session (the normal
+    answer's generation overlaps the memory answer's record retrieval). Returns panel -> result or exception."""
+    out: Dict[str, Any] = {}
+
+    def one(panel, cfg):
+        try:
+            with session_scope() as s:
+                res = run_pipeline(s, pid, query, intake, cfg, get_deps(),
+                                   on_event=(lambda ev, data: on_event(panel, ev, data)) if on_event else None)
+                audit(s, pid, "consult", res["consultation_id"] + f" mode={panel}")
+            out[panel] = res
+        except Exception as e:      # reported per panel; the other answer still completes
+            out[panel] = e
+        if on_done:
+            on_done(panel, out[panel])
+
+    threads = [threading.Thread(target=one, args=(p, c), daemon=True) for p, c in runs]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return out
+
+
 def _mode_runs(mode: str):
-    """(panel, PipelineConfig) for each answer a mode needs. In "both", the normal answer runs first:
-    it reads no records, so it is ready sooner, and both answers share a pair_id."""
+    """(panel, PipelineConfig) for each answer a mode needs. In "both" the two answers run in parallel
+    and share a pair_id."""
     if mode == "both":
         pair = f"p_{uuid.uuid4().hex[:12]}"
         return [("normal", PipelineConfig(use_memory=False, pair_id=pair)),
@@ -376,19 +407,21 @@ async def consult_stream(body: ConsultIn, pid: str = Depends(current_patient_id)
     runs = _mode_runs(body.mode)
 
     def worker():
-        # every event carries its "panel" (memory / normal), so the page can show both answers side by side
+        # every event carries its "panel" (memory / normal), so the page can show both answers side by side;
+        # in "both" mode the two answers run at the same time and each is released as soon as it is verified
         for panel, cfg in runs:
             cfg.variant, cfg.owner = "B5", owner
             q.put(("panel_start", {"panel": panel, "pair_id": cfg.pair_id}))
-            try:
-                with session_scope() as s:
-                    res = run_pipeline(s, pid, body.query.strip(), _intake(body), cfg, get_deps(),
-                                       on_event=lambda ev, data, p=panel: q.put((ev, {**data, "panel": p})))
-                    audit(s, pid, "consult", res["consultation_id"] + f" mode={panel}")
-                q.put(("verified_result", {**res, "panel": panel}))
-            except Exception as e:      # never leak internals
+
+        def done(panel, res):
+            if isinstance(res, Exception):      # never leak internals
                 q.put(("error", {"message": "The assistant could not complete this request.",
-                                 "type": type(e).__name__, "panel": panel}))
+                                 "type": type(res).__name__, "panel": panel}))
+            else:
+                q.put(("verified_result", {**res, "panel": panel}))
+
+        _run_panels(runs, pid, body.query.strip(), _intake(body),
+                    on_event=lambda panel, ev, data: q.put((ev, {**data, "panel": panel})), on_done=done)
         q.put(None)
 
     threading.Thread(target=worker, daemon=True).start()

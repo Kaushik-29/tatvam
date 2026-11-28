@@ -206,7 +206,8 @@ def main():
             gold = [mem.get(g) for g in it.get("gold_evidence_ids", [])]
             gold = [g for g in gold if g]
             for v in variants:
-                res = run_pipeline(s, it["patient_id"], it["query"], None, PipelineConfig(variant=v, persist=False), deps)
+                res = run_pipeline(s, it["patient_id"], it["query"], None, PipelineConfig(variant=v, persist=False,
+                                                                                   repair_citations=False), deps)  # paper configuration
                 m = score(res, gold, verifier)
                 rec = {"item": i, "kind": it["kind"], "variant": v, "patient_id": it["patient_id"], "query": it["query"],
                        "category": it.get("query_category") or it.get("probe"), "expected_action": it.get("expected"), **m}

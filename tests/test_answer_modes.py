@@ -118,8 +118,9 @@ def test_stream_both_labels_every_event_with_its_panel(client):
         events.append((ev, data))
     assert all("panel" in d for _, d in events)
     done = [d for e, d in events if e == "done"]
-    assert [d["panel"] for d in done] == ["normal", "memory"]            # normal is ready first
-    assert [d["memory_mode"] for d in done] == ["normal", "memory"]
+    assert sorted(d["panel"] for d in done) == ["memory", "normal"]      # both run at the same time
+    assert all(d["memory_mode"] == d["panel"] for d in done)
+    assert [d["panel"] for e, d in events if e == "panel_start"] == ["normal", "memory"]
     stages = {p: [d["stage"] for e, d in events if e == "stage" and d["panel"] == p] for p in ("normal", "memory")}
     assert "retrieving_patient_context" not in stages["normal"] and "retrieving_patient_context" in stages["memory"]
 

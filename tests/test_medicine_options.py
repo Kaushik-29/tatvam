@@ -118,6 +118,8 @@ def test_every_medicine_option_states_a_dose_or_how_to_use_it():
     dose = _re.compile(r"\d|as needed|as the pack says")
     for g in M.KB["groups"].values():
         for o in g["options"]:
+            if o.get("self_care"):          # fluids, rinses, cool water: a self-care step, not a medicine dose
+                continue
             assert dose.search(o["use"]), o["generic"]
     t = M.build_answer("diarrhoea", {}, "loose motions since morning")["text"]
     assert "no more than 4 tablets (8 mg) in 24 hours" in t and "dailymed.nlm.nih.gov" in t

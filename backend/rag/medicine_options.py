@@ -23,7 +23,7 @@ KB = json.loads((Path(__file__).with_name("medicine_options.json")).read_text(en
 _FORMS = r"medicines?|medications?|tablets?|pills?|drugs?|syrups?|creams?|ointments?|shampoos?|sprays?|drops|gels?|lotions?"
 MED_REQUEST_RE = re.compile(
     rf"\b(which|what|any|suggest|recommend|name of|tell me|give me|need)\b.{{0,40}}\b({_FORMS})\b|\bmedicines? names?\b|"
-    rf"\bwhat (can|should) i (take|use|apply)\b|\bsomething (for|to take)\b|\b({_FORMS})\s+(for|to (take|use|apply))\b", re.I)
+    rf"\bwhat (can|should) i (take|use|apply|put)\b|\bsomething (for|to take)\b|\b({_FORMS})\s+(for|to (take|use|apply))\b", re.I)
 CHANGE_RE = re.compile(r"\b(stop|stopping|increase|decrease|double|skip|quit|change|switch|reduce)\b|\bprescribe\b|"
                        r"\bdiagnos\w*\b|\binstead of\b", re.I)
 HISTORY_LEAVES = ("medical_history/diagnoses", "medical_history/conditions", "medical_history/procedures")
@@ -35,9 +35,17 @@ def detect(query: str) -> Optional[str]:
     if not MED_REQUEST_RE.search(q) or CHANGE_RE.search(q):
         return None
     for key, g in KB["groups"].items():
-        if any(re.search(rf"\b{re.escape(s)}", q) for s in g["symptoms"]):
+        if any(_symptom_hit(s, q) for s in g["symptoms"]):
             return key
     return None
+
+
+def _symptom_hit(symptom: str, q: str) -> bool:
+    """A trigger is a word prefix ("vomit" matches "vomiting"), or a regular expression when it starts with
+    "re:" (used where a prefix would misfire, e.g. "burn" would match "burning while urinating")."""
+    if symptom.startswith("re:"):
+        return re.search(symptom[3:], q) is not None
+    return re.search(rf"\b{re.escape(symptom)}", q) is not None
 
 
 PREGNANCY_KWS = ("pregnan", "breastfeed", "breast feeding", "breast-feeding", "lactating")
@@ -141,10 +149,12 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
     lines = [f"## General medicine options for {g['label']} (not a prescription)"]
     checks, offered, used_sources = [], [], set()
     q = query.lower()
+    allergy_excluded = False
 
     for o in g["options"]:
         allergic = _hits(o["names"] + [o["generic"]] + o.get("allergy_names", []), allergies)
         if allergic:
+            allergy_excluded = True
             checks.append(f"{o['generic'].capitalize()} is not suggested because your records list an allergy to it "
                           "or a related medicine " + "".join(f"[{a['alias']}]" for a in allergic) + ".")
             continue
@@ -161,8 +171,12 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
             checks.append(f"{o['generic'].capitalize()} is not suggested because of your records {refs}: {c['text']}."
                           + _cite(c["sources"]))
             continue
-        lead = (f"A commonly used over-the-counter option for {g['label']} is" if not offered
-                else "Another option is")
+        medicines = [x for x in offered if not x.get("self_care")]
+        if o.get("self_care"):          # water, rinses, fluids: a self-care step, not a medicine
+            lead = "Self-care first:"
+        else:
+            lead = (f"A commonly used over-the-counter option for {g['label']} is" if not medicines
+                    else "Another option is")
         offered.append(o)
         used_sources |= set(o["sources"])
         brands = f" (for example {o['brands']})" if o.get("brands") else ""
@@ -199,7 +213,7 @@ def build_answer(group: str, evidence: Dict[str, Dict[str, Any]], query: str = "
     # checked against the record
     if allergies:
         checks.append("Recorded allergies: " + ", ".join(f"{a['concept_display']} [{a['alias']}]" for a in allergies)
-                      + (" (none of them affects the options above)." if offered else "."))
+                      + (" (none of them affects the options above)." if offered and not allergy_excluded else "."))
     else:
         checks.append("No allergies are recorded in your profile; tell the pharmacist about any you know of.")
     others = [c for c in current if not any(c in _hits(o["names"] + [o["generic"]], [c]) for o in offered)]

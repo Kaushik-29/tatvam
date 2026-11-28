@@ -45,7 +45,7 @@ export function SettingsScreen({ profile, isDemo, onLoggedOut }: { profile: Pati
   return (
     <>
       <PageHeader title="Settings & data management" />
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 [&>*]:min-w-0">
         <Card title="Your data">
           <div className="space-y-3 text-[14px]">
             <p className="text-muted">Your records are stored in MedResolve's local database and are only accessible with your sign-in. The local language model runs on this machine; no records are sent to external AI services.</p>
@@ -61,7 +61,7 @@ export function SettingsScreen({ profile, isDemo, onLoggedOut }: { profile: Pati
         </Card>
         <Card title="System status">
           {!status ? <Spinner /> : (
-            <dl className="grid grid-cols-[140px_1fr] gap-y-1.5 text-[14px]">
+            <dl className="grid grid-cols-[104px_minmax(0,1fr)] sm:grid-cols-[140px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[14px] [overflow-wrap:anywhere]">
               <dt className="text-muted">Local LLM</dt><dd>{status.llm.model} <Pill value={status.llm.available ? 'CONFIRMED' : 'UNSUPPORTED'} label={status.llm.available ? 'available' : 'unavailable (template fallback)'} /></dd>
               <dt className="text-muted">Embeddings</dt><dd>{status.embedding_model}</dd>
               <dt className="text-muted">STAIR selector</dt>
@@ -74,7 +74,7 @@ export function SettingsScreen({ profile, isDemo, onLoggedOut }: { profile: Pati
         <Card title="Recent account activity" className="lg:col-span-2">
           {audit.length === 0 ? <p className="text-[14px] text-faint">No activity recorded.</p> : (
             <ul className="text-[13px] divide-y divide-line-soft max-h-64 overflow-y-auto">
-              {audit.map((a, i) => <li key={i} className="py-1 flex gap-3"><span className="tabular-nums text-faint w-40">{a.at.replace('T', ' ').slice(0, 19)}</span><span className="text-ink w-48">{a.event}</span><span className="text-faint truncate">{a.detail}</span></li>)}
+              {audit.map((a, i) => <li key={i} className="py-1.5 sm:py-1 flex flex-col sm:flex-row sm:gap-3 min-w-0"><span className="tabular-nums text-faint sm:w-40 sm:shrink-0">{a.at.replace('T', ' ').slice(0, 19)}</span><span className="text-ink sm:w-48 sm:shrink-0">{a.event}</span><span className="text-faint truncate min-w-0">{a.detail}</span></li>)}
             </ul>
           )}
         </Card>

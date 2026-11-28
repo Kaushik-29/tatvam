@@ -185,7 +185,7 @@ Open **http://localhost:5173**. The web app forwards `/api` calls to port 8000.
 - **Choose an answer mode** above the question box:
   - **Use my memory** (default): the answer uses your health record.
   - **Normal**: a general answer; your record is not read.
-  - **Compare both**: both answers side by side, with a short "What your memory changed" summary, so you can see exactly where your record made a difference (for example, a medicine removed because of an allergy).
+  - **Compare both**: both answers side by side, (tabs on a phone), with a short "What your memory changed" summary, so you can see exactly where your record made a difference (for example, a medicine removed because of an allergy).
 
   The choice is remembered in your browser.
 - **Upload reports** (PDF or photo) on the Documents screen. Check the extracted values before they are saved.

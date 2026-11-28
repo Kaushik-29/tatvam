@@ -194,12 +194,17 @@ This outline plays the role of a book's table of contents in STAIR. The router i
    - a diabetic who is vomiting.
 
    A match **short-circuits everything**. The patient gets a fixed "call emergency services now" message, and no retrieval or generation runs.
+
+   Before matching, the text is normalised (`_normalise`) in two ways:
+   - **Indian-language phrases** (`INDIC_PHRASES`): common red-flag phrases in Hindi, Telugu and Tamil, in native script and romanised, add their English meaning to the text. Examples: *seene mein dard* / *chathi noppi* / *nenju vali* → "chest pain"; *saans nahi aa rahi* / ఊపిరి ఆడటం లేదు / மூச்சு விட முடியவில்லை → "can't breathe". The same English rules then apply, including "chest pain needs a second symptom".
+   - **Misspellings** (`_fix_typos`): a word one edit away from a red-flag keyword (two edits for words of 8+ letters, same first letter) is read as that keyword, so "chest pian" and "unconcious" are caught. A list of real words (`NOT_TYPOS`, such as *worse*, *sweets*, *chess*) is never changed.
+   - **Check:** on 8,861 stored questions the screen flags exactly what it flagged before, and the 40 vignettes still give 13. Negation in Indian languages is not detected, so the screen errs towards a warning.
 2. **Query understanding** (`query_understanding.py`). Rule-based, with no LLM: it extracts symptoms, medicines, organ systems, time expressions (e.g. "last March", "since my surgery") and intent.
 3. **Patient retrieval** (`patient_retriever.py`):
    - the STAIR router picks sections;
    - hybrid search (BM25 + BGE-M3 + structured filters for dates, episodes and status) ranks records;
    - the two are fused with RRF, keeping the top 20 records.
-4. **Medicine-options check** (`medicine_options.detect`). It recognises requests for over-the-counter help, such as "medicine for fever / headache / cough". There are 15 symptom groups, from fever to dandruff.
+4. **Medicine-options check** (`medicine_options.detect`). It recognises requests for over-the-counter help, such as "medicine for fever / headache / cough". There are 28 symptom groups. Added on 2026-11-28 from MedlinePlus pages and FDA labels checked that day: motion sickness (dimenhydrinate, meclizine), nausea or vomiting (sips of fluid only), mouth ulcers (salt-water rinse, benzocaine gel), minor burns (cool water, then paracetamol or ibuprofen), cold sores (docosanol), dry or irritated eyes (lubricant drops), head lice (permethrin 1%), acne (benzoyl peroxide), piles (sitz bath, phenylephrine ointment), gas (simethicone), ear wax (carbamide peroxide drops), sunburn (cool compresses, paracetamol or ibuprofen) and minor cuts and scrapes (cleaning, bacitracin). Symptoms that need a doctor (eye pain, ear discharge, a deep or rusty wound, a sore near the eye) skip the medicine and say so. Water, rinses and fluids are labelled as self-care steps, not medicines. The first group whose trigger matches wins, so "vomiting on the bus" is motion sickness and "fever and vomiting" is fever.
 5. **Reference retrieval** (`reference_index.py`). Hybrid search over MedlinePlus plus the curated guideline KB, keeping 4 diverse passages. It is skipped for medicine options, which cite their own sources.
 6. **Reconciliation** (`reconcile.py`). It looks for conflicts in the gathered evidence:
    - an allergy against a medicine (including cross-allergy by drug class);
@@ -235,6 +240,13 @@ This outline plays the role of a book's table of contents in STAIR. The router i
     - not cite only a reference (`[R#]`) for a patient fact.
 
     **General sentences** must cite an existing `[R#]` that overlaps in content. Safety advice is always allowed. Unsupported sentences are **withheld** and reported, and only permitted sentences are released.
+
+    **Citation repair** (`_repair_citations`, app only). The small model often writes correct general advice without an `[R#]`. When such sentences are withheld:
+    - the model gets **one** extra call, with the reference passages and only those sentences, to rewrite each with a citation or answer DROP;
+    - a rewrite is kept only if it passes a **stricter gate** than the verifier (`_repair_supported`): it cites existing passages, at least half its content words and every number appear in them, and it says nothing about the person;
+    - the repaired answer then goes through the **same verifier** again, and is used only if it releases more statements and adds no unsupported patient claim.
+
+    The result records `citation_repair` (withheld before/after, used or not) and the original draft. The paper's evaluation runs with `repair_citations=False`, so its numbers are unchanged.
 11. **Record offer.** After an answer about a new problem, the patient can choose **Add to my record** or **Don't add**. Nothing is saved automatically. A saved item becomes a patient-reported, dated entry under *previous symptoms*, linked to the consultation.
 12. **Persist.** The consultation is stored with the answer, evidence, verification report and timings.
 
@@ -262,7 +274,7 @@ The patient chooses how a question is answered (`mode` in `POST /api/v2/consult`
 |---|---|---|
 | `memory` (default) | The full B5 pipeline (§6) | One answer that uses and cites the health record |
 | `normal` | B5 with `PipelineConfig(use_memory=False)` | One general answer, labelled "Normal mode" |
-| `both` | Normal first, then memory; both share a `pair_id` | Two panels side by side, plus "What your memory changed" |
+| `both` | Normal and memory **at the same time** (two threads, two database sessions); both share a `pair_id` | Two panels side by side, plus "What your memory changed". On phones the two answers are tabs ("With memory" / "Normal") under the summary, so neither has to be scrolled past |
 
 **What normal mode skips:**
 - patient retrieval, the router and reconciliation (no record is read);
@@ -412,7 +424,7 @@ Full protocol and tables: `docs/phase6_experimental_protocol.md`, `docs/phase6_m
 
 - **The best router needs a GPU.** The CPU app uses the smaller Qwen router or the structural router.
 - **Rule-based parsing is fragile.** Query understanding and time parsing are rule-based, and reworded questions still cost 0.03–0.07 Recall@5.
-- **English only.** The emergency screen matches English keywords only, so other languages and misspellings are missed.
+- **Limited languages.** The emergency screen understands English, common misspellings, and a set of common Hindi, Telugu and Tamil phrases. Other languages, and negation in the Indian languages, are not handled.
 - **Medicine options aren't clinician-reviewed yet.** They come from a curated file.
 - **Photo OCR can mis-pair values.** These are flagged but not fixed, because the extractor is frozen.
 - **Synthetic and demo data only.** The system has not been tested on real patients or reviewed by an ethics board.
@@ -427,7 +439,7 @@ Full protocol and tables: `docs/phase6_experimental_protocol.md`, `docs/phase6_m
 | 5.x | RAG pipeline, claim verification, OCR pipeline (frozen), SSE streaming, security audits |
 | 6 | Experimental protocol, metric definitions, statistical analysis plan |
 | v2 | Longitudinal patient memory, STAIR-Clinical router, B0–B5 pipeline, 14-screen patient app |
-| v2 follow-ups | Seed-29 replication, medicine options with doses (15 groups), safety audit (14 fixes), healthy-user answers, record offer, test-cases page, OCR line checks, offline speech input |
+| v2 follow-ups | Seed-29 replication, medicine options with doses (28 groups), safety audit (14 fixes), healthy-user answers, record offer, test-cases page, OCR line checks, offline speech input |
 
 Per-phase result reports: `docs/phase*_results.md`.
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Curated general over-the-counter options for common, non-emergency adult self-care symptoms. Every option, caution and warning sign below is taken from the listed source pages; adult doses come from FDA over-the-counter labels (DailyMed, sources L1-L10) (checked 2026-11-23 / 2026-11-24). Items marked rule=\"medresolve\" are conservative MedResolve rules, not claims from a source. This is general information to discuss with a pharmacist, not a prescription. Clinician review of this file is pending.",
+  "_about": "Curated general over-the-counter options for common, non-emergency adult self-care symptoms. Every option, caution and warning sign below is taken from the listed source pages; adult doses come from FDA over-the-counter labels (DailyMed, sources L1-L21) (checked 2026-11-23 / 2026-11-24; S27-S40 and L11-L21 on 2026-11-28). Items marked rule=\"medresolve\" are conservative MedResolve rules, not claims from a source. This is general information to discuss with a pharmacist, not a prescription. Clinician review of this file is pending.",
   "sources": {
     "S1": {
       "title": "Acetaminophen (paracetamol): MedlinePlus Drug Information",
@@ -144,9 +144,223 @@
     "S26": {
       "title": "Diarrhoeal disease: WHO fact sheet",
       "url": "https://www.who.int/news-room/fact-sheets/detail/diarrhoeal-disease"
+    },
+    "S27": {
+      "title": "Nausea and vomiting - adults: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/003117.htm"
+    },
+    "S28": {
+      "title": "Canker sore: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000998.htm"
+    },
+    "S29": {
+      "title": "Burns: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000030.htm"
+    },
+    "S30": {
+      "title": "Motion Sickness: MedlinePlus",
+      "url": "https://medlineplus.gov/motionsickness.html"
+    },
+    "S31": {
+      "title": "Dehydration: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000982.htm"
+    },
+    "L11": {
+      "title": "FDA over-the-counter drug label (DailyMed): Meclizine HCl 25 mg tablets",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=32bdd802-16b0-184d-e054-00144ff88e88"
+    },
+    "L12": {
+      "title": "FDA over-the-counter drug label (DailyMed): Dimenhydrinate 50 mg tablets (Dramamine Original Formula)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f9302a5a-295a-4501-9332-e3f5eb387362"
+    },
+    "L13": {
+      "title": "FDA over-the-counter drug label (DailyMed): Benzocaine 20% oral gel for mouth sores (Orajel)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=99b589ac-9833-fb60-e053-2995a90a0935"
+    },
+    "S32": {
+      "title": "Gas - flatulence: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/003124.htm"
+    },
+    "S33": {
+      "title": "Sunburn: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/003227.htm"
+    },
+    "S34": {
+      "title": "Hemorrhoids: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000292.htm"
+    },
+    "S35": {
+      "title": "Dry eye syndrome: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000426.htm"
+    },
+    "S36": {
+      "title": "Acne: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000873.htm"
+    },
+    "S37": {
+      "title": "Herpes - oral (cold sores): MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000606.htm"
+    },
+    "S38": {
+      "title": "Cuts and puncture wounds: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000043.htm"
+    },
+    "S39": {
+      "title": "Ear wax: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000979.htm"
+    },
+    "S40": {
+      "title": "Head lice: MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000840.htm"
+    },
+    "L14": {
+      "title": "FDA over-the-counter drug label (DailyMed): Simethicone 125 mg chewable tablets",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e92c9661-01f2-42be-af54-42e60efcae35"
+    },
+    "L15": {
+      "title": "FDA over-the-counter drug label (DailyMed): Hemorrhoid ointment (phenylephrine 0.25%, mineral oil, petrolatum)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8cb751f8-9a7d-4f2b-94b8-7f40ab2c23a6"
+    },
+    "L16": {
+      "title": "FDA over-the-counter drug label (DailyMed): Lubricant eye drops (carboxymethylcellulose 0.5%)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=488b3363-8d06-7dcc-e063-6294a90ab44c"
+    },
+    "L17": {
+      "title": "FDA over-the-counter drug label (DailyMed): Benzoyl peroxide 5% cream",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=56c558fa-303f-fc52-e063-6394a90a72f0"
+    },
+    "L18": {
+      "title": "FDA over-the-counter drug label (DailyMed): Docosanol 10% cream (cold sores)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=bcdd51a9-210c-4d92-b67e-e3ac16c99812"
+    },
+    "L19": {
+      "title": "FDA over-the-counter drug label (DailyMed): Bacitracin ointment (first aid)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=630e0841-baf2-e9fa-b309-ad1a5f95da3b"
+    },
+    "L20": {
+      "title": "FDA over-the-counter drug label (DailyMed): Carbamide peroxide 6.5% ear drops (Debrox)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=43649ba3-75e0-4dcf-9172-23767dbaeda6"
+    },
+    "L21": {
+      "title": "FDA over-the-counter drug label (DailyMed): Permethrin 1% creme rinse (Nix)",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d6dfa64a-bb88-4438-b4e2-30c6fbb28f3e"
     }
   },
   "groups": {
+    "cold_sore": {
+      "label": "a cold sore",
+      "symptoms": [
+        "cold sore",
+        "fever blister",
+        "lip blister",
+        "oral herpes",
+        "herpes on my lip",
+        "re:\\bblisters? (on|near) (my |the )?lips?\\b"
+      ],
+      "options": [
+        {
+          "generic": "docosanol 10% cream",
+          "names": [
+            "docosanol",
+            "abreva"
+          ],
+          "allergy_names": [
+            "docosanol"
+          ],
+          "brands": "Abreva",
+          "use": "wash your hands, then rub a small amount gently into the sore 5 times a day until it heals; start at the first tingle",
+          "limit": "Use it only on the lip or face area: not in or near the eyes and not inside the mouth. Wash your hands after touching the sore, and do not share the tube.",
+          "sources": [
+            "L18"
+          ],
+          "skip_if_query": [
+            "eye"
+          ],
+          "skip_text": "No cream is suggested for a sore near the eye: see a doctor about it.",
+          "cautions": [
+            {
+              "match": [
+                "hiv",
+                "chemotherapy",
+                "transplant",
+                "immunodeficien",
+                "immunosuppress",
+                "weakened immune"
+              ],
+              "block": true,
+              "text": "with a weakened immune system, cold sores should be checked by a doctor",
+              "sources": [
+                "S37"
+              ]
+            }
+          ]
+        },
+        {
+          "generic": "paracetamol",
+          "names": [
+            "paracetamol",
+            "acetaminophen",
+            "dolo",
+            "crocin",
+            "calpol"
+          ],
+          "brands": "Dolo 650, Crocin 650, Calpol 650",
+          "use": "one 500 mg or 650 mg tablet every 6 hours if needed, after food, for the pain",
+          "limit": "Do not take more than 4 tablets of 650 mg in 24 hours (MedResolve uses a lower limit than the label maximum of 4,000 mg a day from all sources), and do not take it together with cold or flu products that also contain paracetamol.",
+          "sources": [
+            "S1",
+            "S37"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "liver",
+                "hepatitis",
+                "cirrhosis",
+                "alcohol"
+              ],
+              "text": "ask a doctor before taking paracetamol, because of your liver-related record",
+              "sources": [
+                "S1"
+              ]
+            }
+          ]
+        }
+      ],
+      "avoid": [
+        {
+          "what": "hot and salty foods",
+          "names": [],
+          "always": true,
+          "text": "Ice or a warm washcloth on the sore, and avoiding hot, spicy, salty and citrus foods, can ease the pain.",
+          "sources": [
+            "S37"
+          ],
+          "history_match": []
+        }
+      ],
+      "see_doctor": [
+        {
+          "text": "the sore has not healed in 10 days or gets worse",
+          "sources": [
+            "L18"
+          ]
+        },
+        {
+          "text": "symptoms are severe or last more than 2 weeks",
+          "sources": [
+            "S37"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "See a doctor if you have sores or blisters near your eyes, or cold sores together with a weakened immune system.",
+        "sources": [
+          "S37"
+        ]
+      },
+      "max_days": 10
+    },
     "fever": {
       "label": "fever",
       "symptoms": [
@@ -405,6 +619,75 @@
         "sources": []
       }
     },
+    "dry_eye": {
+      "label": "dry or irritated eyes",
+      "symptoms": [
+        "dry eye",
+        "eye irritation",
+        "irritated eye",
+        "eye strain",
+        "eyestrain",
+        "tired eyes",
+        "gritty eyes",
+        "burning eyes",
+        "eyes are dry",
+        "eyes feel dry"
+      ],
+      "options": [
+        {
+          "generic": "lubricant eye drops (artificial tears)",
+          "names": [
+            "carboxymethylcellulose",
+            "artificial tears",
+            "refresh tears"
+          ],
+          "allergy_names": [
+            "carboxymethylcellulose"
+          ],
+          "brands": "Refresh Tears",
+          "use": "1 or 2 drops in each affected eye as needed; for dry eyes, at least 2 to 4 times a day",
+          "limit": "Do not touch the tip of the bottle to anything, and do not use the drops if they change colour or turn cloudy. Single-use vials are thrown away once opened.",
+          "sources": [
+            "L16",
+            "S35"
+          ],
+          "skip_if_query": [
+            "pain",
+            "vision",
+            "blur",
+            "injur",
+            "hit my eye",
+            "chemical",
+            "something in my eye",
+            "something went in"
+          ],
+          "skip_text": "Eye drops are not suggested for eye pain, vision changes, an eye injury or something in the eye: see a doctor right away.",
+          "cautions": []
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "you have eye pain, changes in vision, or redness or irritation that lasts more than 72 hours",
+          "sources": [
+            "L16"
+          ]
+        },
+        {
+          "text": "your eyes do not get better with self-care within a few days",
+          "sources": [
+            "S35"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "See a doctor right away if your eyes are red or painful, there is discharge or a sore on the eye or eyelid, or after an eye injury.",
+        "sources": [
+          "S35"
+        ]
+      },
+      "max_days": 3
+    },
     "sprain": {
       "label": "sprain or strain",
       "symptoms": [
@@ -536,6 +819,74 @@
       },
       "max_days": 28
     },
+    "head_lice": {
+      "label": "head lice",
+      "symptoms": [
+        "head lice",
+        "re:\\b(lice|louse|nits)\\b"
+      ],
+      "options": [
+        {
+          "generic": "permethrin 1% creme rinse",
+          "names": [
+            "permethrin",
+            "nix"
+          ],
+          "allergy_names": [
+            "permethrin",
+            "ragweed"
+          ],
+          "brands": "Nix",
+          "use": "wash the hair with shampoo without conditioner, towel-dry, soak the hair and scalp, leave it on for 10 minutes but no longer, then rinse with warm water and comb out the nits with a fine comb",
+          "limit": "Keep your eyes closed and protected while using it. If live lice are seen 7 days or more after the first treatment, a second treatment should be given.",
+          "sources": [
+            "L21",
+            "S40"
+          ],
+          "skip_if_query": [
+            "eyebrow",
+            "eyelash"
+          ],
+          "skip_text": "Lice in the eyebrows or eyelashes need a doctor: the label says not to use permethrin there.",
+          "cautions": []
+        }
+      ],
+      "avoid": [
+        {
+          "what": "re-infestation",
+          "names": [],
+          "always": true,
+          "text": "Wash all clothes and bed linen in hot water with detergent, check everyone in the house, and comb for nits again in 7 to 10 days.",
+          "sources": [
+            "S40",
+            "L21"
+          ],
+          "history_match": []
+        }
+      ],
+      "see_doctor": [
+        {
+          "text": "you still have symptoms after treatment",
+          "sources": [
+            "S40"
+          ]
+        },
+        {
+          "text": "the scalp gets red, tender or infected, or you have trouble breathing after using the rinse",
+          "sources": [
+            "S40",
+            "L21"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Stop and get medical help if you have breathing difficulty after using the rinse.",
+        "sources": [
+          "L21"
+        ]
+      },
+      "max_days": 14
+    },
     "dandruff": {
       "label": "dandruff",
       "symptoms": [
@@ -575,6 +926,70 @@
         "sources": []
       },
       "max_days": 56
+    },
+    "acne": {
+      "label": "acne",
+      "symptoms": [
+        "acne",
+        "pimple",
+        "zits",
+        "blackhead",
+        "whitehead",
+        "breakout"
+      ],
+      "options": [
+        {
+          "generic": "benzoyl peroxide 5% cream",
+          "names": [
+            "benzoyl peroxide",
+            "benzoyl"
+          ],
+          "allergy_names": [
+            "benzoyl peroxide"
+          ],
+          "brands": "Persol, Benzac AC",
+          "use": "clean the skin, then apply a thin layer once a day; if needed, slowly increase to 2 or 3 times a day",
+          "limit": "Keep it away from the eyes, lips and mouth, use a sunscreen, and note that it can bleach hair, towels and clothes. Results may take 6 to 8 weeks.",
+          "sources": [
+            "L17",
+            "S36"
+          ],
+          "cautions": []
+        }
+      ],
+      "avoid": [
+        {
+          "what": "picking",
+          "names": [],
+          "always": true,
+          "text": "Wash gently once or twice a day with a mild soap, use water-based (non-comedogenic) products, and do not squeeze or pick the spots.",
+          "sources": [
+            "S36"
+          ],
+          "history_match": []
+        }
+      ],
+      "see_doctor": [
+        {
+          "text": "the skin gets badly irritated, or there is no improvement after 6 weeks of regular use",
+          "sources": [
+            "L17"
+          ]
+        },
+        {
+          "text": "acne is severe, getting worse, leaving scars, or causing you distress",
+          "sources": [
+            "S36"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "See a doctor if self-care and over-the-counter treatment do not help after several months.",
+        "sources": [
+          "S36"
+        ]
+      },
+      "max_days": 180
     },
     "allergy": {
       "label": "sneezing / allergy symptoms",
@@ -772,6 +1187,138 @@
         ]
       },
       "max_days": 14
+    },
+    "gas": {
+      "label": "gas or bloating",
+      "symptoms": [
+        "re:\\b(gas|gassy|gases)\\b",
+        "bloating",
+        "bloated",
+        "flatulence"
+      ],
+      "options": [
+        {
+          "generic": "simethicone",
+          "names": [
+            "simethicone"
+          ],
+          "allergy_names": [
+            "simethicone"
+          ],
+          "brands": "Gas-X",
+          "use": "adults: chew 1 or 2 tablets of 125 mg as needed after meals and at bedtime",
+          "limit": "Do not take more than 4 tablets (500 mg) in 24 hours unless a doctor advises.",
+          "sources": [
+            "L14"
+          ],
+          "cautions": []
+        }
+      ],
+      "avoid": [
+        {
+          "what": "gas-forming habits",
+          "names": [],
+          "always": true,
+          "text": "To prevent gas: eat slowly and chew well, cut down on beans, cabbage, onions and fizzy drinks, avoid chewing gum and sugar-free sweets, and walk for 10 to 15 minutes after meals.",
+          "sources": [
+            "S32"
+          ],
+          "history_match": []
+        }
+      ],
+      "see_doctor": [
+        {
+          "text": "gas comes with stomach pain, vomiting, diarrhoea, constipation, fever or weight loss",
+          "sources": [
+            "S32"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "See a doctor if you have rectal bleeding or bloody, oily or foul-smelling stools.",
+        "sources": [
+          "S32"
+        ]
+      },
+      "max_days": 7
+    },
+    "hemorrhoids": {
+      "label": "piles (hemorrhoids)",
+      "symptoms": [
+        "piles",
+        "hemorrhoid",
+        "haemorrhoid",
+        "hemroid"
+      ],
+      "options": [
+        {
+          "generic": "warm sitz bath",
+          "self_care": true,
+          "names": [],
+          "brands": "",
+          "use": "sit in warm water for 10 to 15 minutes; eat a high-fibre diet and drink plenty of fluids",
+          "limit": "Witch hazel applied with a cotton swab can also soothe the area.",
+          "sources": [
+            "S34"
+          ],
+          "cautions": []
+        },
+        {
+          "generic": "hemorrhoid ointment (phenylephrine 0.25%)",
+          "names": [
+            "phenylephrine",
+            "preparation h"
+          ],
+          "brands": "Preparation H",
+          "use": "clean the area with mild soap and warm water, dry it, then cover it with a thin layer up to 3 times a day",
+          "limit": "For external use only; do not use more than the label says.",
+          "sources": [
+            "L15"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "hypertension",
+                "high blood pressure",
+                "heart disease",
+                "coronary",
+                "heart failure",
+                "diabetes",
+                "thyroid",
+                "enlarged prostate",
+                "prostatic hyperplasia"
+              ],
+              "block": true,
+              "rule": "medresolve",
+              "text": "phenylephrine narrows blood vessels, so MedResolve asks you to check with a doctor first because of a heart, blood pressure, diabetes, thyroid or prostate condition in your records",
+              "sources": []
+            }
+          ]
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "you have any bleeding from the back passage, so the doctor can check for other causes",
+          "sources": [
+            "S34"
+          ]
+        },
+        {
+          "text": "symptoms do not improve, last more than 7 days, or clear up and come back within a few days",
+          "sources": [
+            "S34",
+            "L15"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Get help right away if you lose a lot of blood, or are bleeding and feel dizzy, light-headed or faint.",
+        "sources": [
+          "S34"
+        ]
+      },
+      "max_days": 7
     },
     "diarrhoea": {
       "label": "diarrhoea (loose motions)",
@@ -1092,6 +1639,683 @@
         "sources": []
       },
       "max_days": 10
+    },
+    "motion_sickness": {
+      "label": "motion sickness",
+      "symptoms": [
+        "motion sickness",
+        "travel sickness",
+        "travel sick",
+        "car sickness",
+        "carsick",
+        "car sick",
+        "seasick",
+        "sea sickness",
+        "air sickness",
+        "airsick",
+        "bus sickness",
+        "re:\\b(vomit\\w*|nause\\w*|throw(ing)? up|feel(ing)? sick)\\b.{0,40}\\b(travel\\w*|journey|bus|car|boat|ship|ferry|flight|plane|train)\\b",
+        "re:\\b(travel\\w*|journey|bus|car|boat|ship|ferry|flight|plane|train)\\b.{0,40}\\b(vomit\\w*|nause\\w*|throw(ing)? up)\\b"
+      ],
+      "options": [
+        {
+          "generic": "dimenhydrinate",
+          "names": [
+            "dimenhydrinate",
+            "dramamine"
+          ],
+          "allergy_names": [
+            "dimenhydrinate",
+            "diphenhydramine",
+            "antihistamine"
+          ],
+          "brands": "Dramamine",
+          "use": "adults: one or two 50 mg tablets every 4 to 6 hours; to prevent motion sickness, take the first dose half an hour to one hour before the journey starts",
+          "limit": "Do not take more than 8 tablets (400 mg) in 24 hours. It can make you very drowsy: avoid alcohol, and do not drive or operate machinery after taking it.",
+          "sources": [
+            "L12"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "glaucoma",
+                "emphysema",
+                "chronic bronchitis",
+                "copd",
+                "chronic obstructive",
+                "enlarged prostate",
+                "prostatic hyperplasia",
+                "prostate enlargement",
+                "bph"
+              ],
+              "block": true,
+              "text": "the label says to ask a doctor first if you have glaucoma, a breathing problem such as emphysema or chronic bronchitis, or trouble urinating because of an enlarged prostate",
+              "sources": [
+                "L11",
+                "L12"
+              ]
+            }
+          ]
+        },
+        {
+          "generic": "meclizine",
+          "names": [
+            "meclizine",
+            "meclozine",
+            "bonine"
+          ],
+          "allergy_names": [
+            "meclizine",
+            "meclozine",
+            "antihistamine"
+          ],
+          "brands": "",
+          "use": "adults: one or two 25 mg tablets once a day, taken one hour before travel starts; the tablets can be chewed or swallowed whole with water",
+          "limit": "Take it once a day only. It may cause drowsiness: avoid alcohol and be careful when driving. Do not take it together with dimenhydrinate.",
+          "sources": [
+            "L11"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "glaucoma",
+                "emphysema",
+                "chronic bronchitis",
+                "copd",
+                "chronic obstructive",
+                "enlarged prostate",
+                "prostatic hyperplasia",
+                "prostate enlargement",
+                "bph"
+              ],
+              "block": true,
+              "text": "the label says to ask a doctor first if you have glaucoma, a breathing problem such as emphysema or chronic bronchitis, or trouble urinating because of an enlarged prostate",
+              "sources": [
+                "L11",
+                "L12"
+              ]
+            }
+          ]
+        }
+      ],
+      "avoid": [
+        {
+          "what": "sedatives with these tablets",
+          "names": [],
+          "always": true,
+          "text": "Ask a doctor or pharmacist first if you take sedatives or tranquillisers: together with these tablets they increase drowsiness.",
+          "sources": [
+            "L11",
+            "L12"
+          ],
+          "history_match": []
+        },
+        {
+          "what": "reading while travelling",
+          "names": [],
+          "always": true,
+          "text": "Without medicine: sit where the ride is smoother (the front seat of a car, the front of a train, the upper deck of a boat or a wing seat on a plane) and look out into the distance instead of reading or looking at something inside the vehicle.",
+          "sources": [
+            "S30"
+          ],
+          "history_match": []
+        }
+      ],
+      "see_doctor": [
+        {
+          "text": "vomiting lasts longer than 24 hours, or you cannot keep any fluids down for 12 hours or more",
+          "sources": [
+            "S27"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Get medical help right away if there is blood or dark, coffee-coloured material in the vomit, or severe stomach pain, or a headache with a stiff neck.",
+        "sources": [
+          "S27"
+        ]
+      },
+      "max_days": 3
+    },
+    "vomiting": {
+      "label": "nausea or vomiting",
+      "symptoms": [
+        "vomit",
+        "throwing up",
+        "throw up",
+        "nausea",
+        "nauseous",
+        "nauseated",
+        "puking",
+        "feel like vomiting",
+        "feeling like vomiting"
+      ],
+      "options": [
+        {
+          "generic": "small sips of clear liquids",
+          "names": [],
+          "brands": "",
+          "use": "drink small amounts of clear liquids often, such as water or a drink that contains electrolytes, rather than a lot at once",
+          "limit": "Do not take salt tablets: they can cause serious complications. MedResolve does not suggest a medicine to stop vomiting; ask a doctor or pharmacist if it does not settle.",
+          "sources": [
+            "S27",
+            "S31"
+          ],
+          "cautions": [],
+          "self_care": true
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "you have vomited 3 or more times in 1 day, or have been vomiting for longer than 24 hours",
+          "sources": [
+            "S27"
+          ]
+        },
+        {
+          "text": "you cannot keep any fluids down for 12 hours or more, or have not passed urine for 8 hours or more",
+          "sources": [
+            "S27"
+          ]
+        },
+        {
+          "text": "you have severe stomach or belly pain, or a headache or stiff neck",
+          "sources": [
+            "S27"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Go to an emergency department if there is blood or dark, coffee-coloured material in the vomit, or if you think the vomiting is from poisoning.",
+        "sources": [
+          "S27"
+        ]
+      },
+      "max_days": 1
+    },
+    "mouth_ulcer": {
+      "label": "mouth ulcers",
+      "symptoms": [
+        "mouth ulcer",
+        "mouth sore",
+        "canker sore",
+        "aphthous",
+        "tongue ulcer",
+        "re:\\bulcers? (in|on|inside) (my |the )?(mouth|tongue|lips?|gums?|cheeks?)\\b"
+      ],
+      "options": [
+        {
+          "generic": "salt-water rinse",
+          "names": [],
+          "brands": "",
+          "use": "rinse your mouth with salt water or a mild over-the-counter mouthwash",
+          "limit": "Do not use mouthwashes that contain alcohol, and avoid hot or spicy foods, which can cause pain.",
+          "sources": [
+            "S28"
+          ],
+          "cautions": [],
+          "self_care": true
+        },
+        {
+          "generic": "benzocaine 20% oral gel",
+          "names": [
+            "benzocaine",
+            "orajel"
+          ],
+          "allergy_names": [
+            "benzocaine",
+            "procaine",
+            "butacaine",
+            "lidocaine",
+            "lignocaine",
+            "local anaesthetic",
+            "local anesthetic"
+          ],
+          "brands": "Orajel Mouth Sore",
+          "use": "apply a small amount to the sore up to 4 times a day for short-term pain relief",
+          "limit": "Do not use it for more than 7 days unless a dentist or doctor advises, and never in children under 2. Rarely, benzocaine causes methemoglobinemia (less oxygen in the blood): stop and get medical help at once if your skin turns pale, grey or blue, or you get a headache, fast heartbeat, shortness of breath, dizziness or unusual tiredness.",
+          "sources": [
+            "L13",
+            "S28"
+          ],
+          "cautions": []
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "the ulcer has not gone after 2 weeks of home care, or gets worse",
+          "sources": [
+            "S28"
+          ]
+        },
+        {
+          "text": "you get mouth ulcers more than 2 or 3 times a year",
+          "sources": [
+            "S28"
+          ]
+        },
+        {
+          "text": "swelling, a rash or fever develops",
+          "sources": [
+            "L13"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "See a doctor soon if mouth ulcers come with fever, diarrhoea, headache or a skin rash. Most ulcers stop hurting in 7 to 10 days and heal in 1 to 3 weeks.",
+        "sources": [
+          "S28"
+        ]
+      },
+      "max_days": 14
+    },
+    "sunburn": {
+      "label": "sunburn",
+      "symptoms": [
+        "sunburn",
+        "sun burn",
+        "sun-burn",
+        "re:\\bburn(t|ed)? (in|from|by) the sun\\b"
+      ],
+      "options": [
+        {
+          "generic": "cool shower or cool compresses",
+          "self_care": true,
+          "names": [],
+          "brands": "",
+          "use": "take a cool shower or bath, or put clean, cool, wet cloths on the burn; use a moisturising cream if the skin is not blistering",
+          "limit": "Drink lots of water.",
+          "sources": [
+            "S33"
+          ],
+          "cautions": []
+        },
+        {
+          "generic": "paracetamol",
+          "names": [
+            "paracetamol",
+            "acetaminophen",
+            "dolo",
+            "crocin",
+            "calpol"
+          ],
+          "brands": "Dolo 650, Crocin 650, Calpol 650",
+          "use": "one 500 mg or 650 mg tablet every 6 hours if needed, after food, for the pain",
+          "limit": "Do not take more than 4 tablets of 650 mg in 24 hours (MedResolve uses a lower limit than the label maximum of 4,000 mg a day from all sources), and do not take it together with cold or flu products that also contain paracetamol.",
+          "sources": [
+            "S1",
+            "S33"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "liver",
+                "hepatitis",
+                "cirrhosis",
+                "alcohol"
+              ],
+              "text": "ask a doctor before taking paracetamol, because of your liver-related record",
+              "sources": [
+                "S1"
+              ]
+            }
+          ]
+        },
+        {
+          "generic": "ibuprofen",
+          "names": [
+            "ibuprofen",
+            "brufen"
+          ],
+          "allergy_names": [
+            "aspirin",
+            "nsaid"
+          ],
+          "brands": "Brufen",
+          "use": "adults: one 200 mg tablet every 4 to 6 hours while symptoms last; if 1 tablet does not help, 2 tablets (400 mg) may be used, but no more than 6 tablets of 200 mg (1,200 mg) in 24 hours unless a doctor advises; it helps with pain and swelling",
+          "limit": "Strengths sold in India can differ from the label quoted here: check the mg on your pack.",
+          "sources": [
+            "L1",
+            "S2",
+            "S33"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "ulcer",
+                "stomach bleed",
+                "gastric",
+                "bleeding disorder",
+                "haemophilia",
+                "hemophilia",
+                "liver",
+                "hepatitis",
+                "cirrhosis"
+              ],
+              "block": true,
+              "text": "ibuprofen should not be taken with stomach ulcers, bleeding problems or liver disease",
+              "sources": [
+                "S24"
+              ]
+            }
+          ]
+        }
+      ],
+      "avoid": [
+        {
+          "what": "numbing creams and oils",
+          "names": [],
+          "always": true,
+          "text": "Do not put creams containing benzocaine or lidocaine, or butter, petroleum jelly or other oil-based products, on sunburn.",
+          "sources": [
+            "S33"
+          ],
+          "history_match": []
+        }
+      ],
+      "see_doctor": [
+        {
+          "text": "you have severe, painful blisters",
+          "sources": [
+            "S33"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Contact a doctor right away if you have a fever with sunburn, or feel faint or dizzy, have a rapid pulse, pale or clammy skin, nausea, chills or a rash.",
+        "sources": [
+          "S33"
+        ]
+      },
+      "max_days": 3
+    },
+    "burn": {
+      "label": "a minor burn",
+      "symptoms": [
+        "minor burn",
+        "scald",
+        "re:\\b(burnt|burned)\\b",
+        "re:\\b(a|my|the|small|minor|this) burns?\\b(?!ing)",
+        "re:\\bburns? (on|from|injury|wound|mark|blister)",
+        "re:\\b(hot|boiling) (oil|water|tea|coffee|milk|pan|iron|vessel)\\b.{0,40}\\b(fell|spilled|spilt|splashed|touched)",
+        "re:\\btouched (a|the) hot\\b"
+      ],
+      "options": [
+        {
+          "generic": "cool running water",
+          "names": [],
+          "brands": "",
+          "use": "first run cool water over the burn, or soak it in a cool water bath, for 5 to 30 minutes; then cover it with a dry, sterile bandage or clean dressing",
+          "limit": "Use cool water, not ice water. Do not put butter, oil or household remedies on a burn.",
+          "sources": [
+            "S29"
+          ],
+          "cautions": [],
+          "self_care": true
+        },
+        {
+          "generic": "paracetamol",
+          "names": [
+            "paracetamol",
+            "acetaminophen",
+            "dolo",
+            "crocin",
+            "calpol"
+          ],
+          "brands": "Dolo 650, Crocin 650, Calpol 650",
+          "use": "one 500 mg or 650 mg tablet every 6 hours if needed, after food, for the pain",
+          "limit": "Do not take more than 4 tablets of 650 mg in 24 hours (MedResolve uses a lower limit than the label maximum of 4,000 mg a day from all sources), and do not take it together with cold or flu products that also contain paracetamol.",
+          "sources": [
+            "S1",
+            "S29"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "liver",
+                "hepatitis",
+                "cirrhosis",
+                "alcohol"
+              ],
+              "text": "ask a doctor before taking paracetamol, because of your liver-related record",
+              "sources": [
+                "S1"
+              ]
+            }
+          ]
+        },
+        {
+          "generic": "ibuprofen",
+          "names": [
+            "ibuprofen",
+            "brufen"
+          ],
+          "allergy_names": [
+            "aspirin",
+            "nsaid"
+          ],
+          "brands": "Brufen",
+          "use": "adults: one 200 mg tablet every 4 to 6 hours while the pain lasts; if 1 tablet does not help, 2 tablets (400 mg) may be used, but no more than 6 tablets of 200 mg (1,200 mg) in 24 hours unless a doctor advises; it helps with pain and swelling",
+          "limit": "Strengths sold in India can differ from the label quoted here: check the mg on your pack.",
+          "sources": [
+            "L1",
+            "S29",
+            "S2"
+          ],
+          "cautions": [
+            {
+              "match": [
+                "ulcer",
+                "stomach bleed",
+                "gastric",
+                "bleeding disorder",
+                "haemophilia",
+                "hemophilia",
+                "liver",
+                "hepatitis",
+                "cirrhosis"
+              ],
+              "block": true,
+              "text": "ibuprofen should not be taken with stomach ulcers, bleeding problems or liver disease",
+              "sources": [
+                "S24"
+              ]
+            }
+          ]
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "you still have pain after 48 hours",
+          "sources": [
+            "S29"
+          ]
+        },
+        {
+          "text": "you see signs of infection: pus or fluid coming out, fever, more pain, red streaks or swollen glands",
+          "sources": [
+            "S29"
+          ]
+        },
+        {
+          "text": "you are older or have a weakened immune system: get even a small burn seen right away",
+          "sources": [
+            "S29"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Get emergency help if the burn is about the size of your palm or larger, looks deep, was caused by chemicals or electricity, or is a blistering burn on the face, hands, feet, groin, buttocks or over a major joint.",
+        "sources": [
+          "S29"
+        ]
+      },
+      "max_days": 2
+    },
+    "earwax": {
+      "label": "ear wax",
+      "symptoms": [
+        "ear wax",
+        "earwax",
+        "wax in my ear",
+        "blocked ear",
+        "ear is blocked",
+        "ears are blocked",
+        "ear feels blocked"
+      ],
+      "options": [
+        {
+          "generic": "carbamide peroxide 6.5% ear drops",
+          "names": [
+            "carbamide peroxide",
+            "debrox"
+          ],
+          "allergy_names": [
+            "carbamide peroxide"
+          ],
+          "brands": "Debrox",
+          "use": "tilt your head sideways, put 5 to 10 drops in the ear without the tip entering the canal, and keep them in for several minutes; twice a day for up to 4 days",
+          "limit": "Avoid contact with the eyes. Do not put cotton swabs or any object into the ear canal.",
+          "sources": [
+            "L20",
+            "S39"
+          ],
+          "skip_if_query": [
+            "pain",
+            "discharge",
+            "drainage",
+            "fluid",
+            "pus",
+            "dizz",
+            "rash"
+          ],
+          "skip_text": "Ear drops are not suggested with ear pain, discharge, dizziness or a rash in the ear: the label says to ask a doctor first.",
+          "cautions": [
+            {
+              "match": [
+                "perforat",
+                "eardrum",
+                "ear drum",
+                "tympan",
+                "ear surgery",
+                "grommet",
+                "ear tube"
+              ],
+              "block": true,
+              "text": "the label says to ask a doctor first if you have an injured or perforated eardrum or recent ear surgery",
+              "sources": [
+                "L20",
+                "S39"
+              ]
+            }
+          ]
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "you need drops for more than 4 days, or wax remains after using them",
+          "sources": [
+            "L20"
+          ]
+        },
+        {
+          "text": "you get ear pain, discharge, fever, or hearing loss that continues after cleaning",
+          "sources": [
+            "S39"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Never try to clean the ear canal with a cotton swab or any other object.",
+        "sources": [
+          "S39"
+        ]
+      },
+      "max_days": 4
+    },
+    "cut": {
+      "label": "a minor cut or scrape",
+      "symptoms": [
+        "scrape",
+        "graze",
+        "abrasion",
+        "re:\\b(a|my|the|small|minor|little|paper|deep) (cut|scrape|graze)s?\\b",
+        "re:\\bcut (my|myself|his|her|our)\\b"
+      ],
+      "options": [
+        {
+          "generic": "clean and cover the wound",
+          "self_care": true,
+          "names": [],
+          "brands": "",
+          "use": "press firmly on it to stop the bleeding, wash it well with mild soap and water, then cover it with a clean bandage that will not stick",
+          "limit": "",
+          "sources": [
+            "S38"
+          ],
+          "cautions": []
+        },
+        {
+          "generic": "bacitracin ointment",
+          "names": [
+            "bacitracin"
+          ],
+          "allergy_names": [
+            "bacitracin"
+          ],
+          "brands": "",
+          "use": "after cleaning, apply a small (fingertip) amount 1 to 3 times a day; you can cover it with a sterile bandage",
+          "limit": "Do not use it in the eyes, over large areas of the body, or for more than 1 week unless a doctor advises.",
+          "sources": [
+            "L19",
+            "S38"
+          ],
+          "skip_if_query": [
+            "deep",
+            "puncture",
+            "bite",
+            "bitten",
+            "rusty",
+            "a nail",
+            "fishhook",
+            "animal"
+          ],
+          "skip_text": "An ointment is not suggested for deep or puncture wounds, bites or wounds from rusty objects: these need a doctor.",
+          "cautions": []
+        }
+      ],
+      "avoid": [],
+      "see_doctor": [
+        {
+          "text": "the wound is large or deep, on the face, from a bite, or from a rusty object",
+          "sources": [
+            "S38"
+          ]
+        },
+        {
+          "text": "you see warmth, redness, swelling, a red streak, pus or fever (signs of infection)",
+          "sources": [
+            "S38"
+          ]
+        },
+        {
+          "text": "you have not had a tetanus shot in the last 10 years",
+          "sources": [
+            "S38"
+          ]
+        }
+      ],
+      "warning_signs": {
+        "text": "Call emergency services if the bleeding is severe or does not stop after 10 minutes of firm pressure.",
+        "sources": [
+          "S38"
+        ]
+      },
+      "max_days": 7
     },
     "pain": {
       "label": "headache or body pain",
